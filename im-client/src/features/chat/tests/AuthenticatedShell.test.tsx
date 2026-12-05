@@ -91,6 +91,31 @@ function noFriendsData(): ChatData {
   };
 }
 
+function simulateMessageListLayout(list: HTMLElement) {
+  const rowHeight = 160;
+  const viewportHeight = 120;
+  const shell = list.closest("main")!;
+  const messageRows = () => Array.from(list.querySelectorAll("[data-message-key]"));
+  const isVisible = () => shell.dataset.view === "messages"
+    && (window.innerWidth >= 680 || shell.dataset.mobilePanel === "chat");
+
+  Object.defineProperties(list, {
+    clientHeight: { get: () => isVisible() ? viewportHeight : 0 },
+    scrollHeight: { get: () => isVisible() ? messageRows().length * rowHeight : 0 },
+    scrollTo: { value: ({ top = 0 }: ScrollToOptions) => {
+      list.scrollTop = Math.max(0, Math.min(top, list.scrollHeight - list.clientHeight));
+    } },
+  });
+
+  const originalBounds = HTMLElement.prototype.getBoundingClientRect;
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+    if (this === list) return new DOMRect(0, 0, 320, list.clientHeight);
+    const messageIndex = messageRows().indexOf(this);
+    if (messageIndex >= 0) return new DOMRect(0, messageIndex * rowHeight - list.scrollTop, 320, rowHeight);
+    return originalBounds.call(this);
+  });
+}
+
 afterEach(() => {
   Object.defineProperty(window, "innerWidth", { configurable: true, value: 1024 });
   window.localStorage.clear();
@@ -192,6 +217,55 @@ describe("AuthenticatedShell", () => {
 
     expect(screen.getByRole("heading", { level: 1, name: "周然" })).toBeInTheDocument();
     expect(screen.getByText("可以，我会准备好。")).toBeInTheDocument();
+  });
+
+  it("restores each conversation's reading position when switching via session avatars", async () => {
+    // 测试目标：验证点击会话行里的头像切换后，每个会话都能恢复离开前的阅读位置。
+    // 构造方法：渲染工作台并模拟消息布局，先后滚动林晓和周然的聊天，再通过头像往返。
+    // 输入数据：林晓和周然各两条消息，滚动位置分别是 60px 和 110px。
+    // 预期行为：两次重新进入都直接恢复各自的滚动位置。
+    const user = userEvent.setup();
+    renderShell();
+    const list = screen.getByLabelText("消息列表");
+    simulateMessageListLayout(list);
+    const linAvatar = () => within(screen.getByRole("button", { name: /林晓 晚饭回家吃吗/ })).getByText("晓");
+    const zhouAvatar = () => within(screen.getByRole("button", { name: /周然 收到，明天同步/ })).getByText("周");
+
+    list.scrollTop = 60;
+    fireEvent.scroll(list);
+    await user.click(zhouAvatar());
+    expect(screen.getByRole("heading", { level: 1, name: "周然" })).toBeInTheDocument();
+    list.scrollTop = 110;
+    fireEvent.scroll(list);
+
+    await user.click(linAvatar());
+    expect(screen.getByRole("heading", { level: 1, name: "林晓" })).toBeInTheDocument();
+    expect(list.scrollTop).toBe(60);
+    await user.click(zhouAvatar());
+    expect(screen.getByRole("heading", { level: 1, name: "周然" })).toBeInTheDocument();
+    expect(list.scrollTop).toBe(110);
+  });
+
+  it("restores the session list reading position when entering through a contact profile", async () => {
+    // 测试目标：验证会话列表和联系人资料的发消息入口共用会话阅读位置。
+    // 构造方法：从会话列表打开周然并滚动，切换到林晓后，从联系人资料重新进入周然会话。
+    // 输入数据：周然的聊天离开前滚动到 85px。
+    // 预期行为：联系人入口打开同一个会话并直接恢复到 85px。
+    const user = userEvent.setup();
+    renderShell();
+    const list = screen.getByLabelText("消息列表");
+    simulateMessageListLayout(list);
+
+    await user.click(screen.getByRole("button", { name: /周然 收到，明天同步/ }));
+    list.scrollTop = 85;
+    fireEvent.scroll(list);
+    await user.click(screen.getByRole("button", { name: /林晓 晚饭回家吃吗/ }));
+    await user.click(screen.getAllByRole("button", { name: "好友" })[0]);
+    await user.click(screen.getByRole("button", { name: /周然 手机在线/ }));
+    await user.click(screen.getByRole("button", { name: "发消息" }));
+
+    expect(screen.getByRole("heading", { level: 1, name: "周然" })).toBeInTheDocument();
+    expect(list.scrollTop).toBe(85);
   });
 
   it("submits trimmed text and clears the current conversation draft after acceptance", async () => {
@@ -514,6 +588,30 @@ describe("AuthenticatedShell", () => {
     expect(shell).toHaveAttribute("data-mobile-panel", "contact-detail");
     await user.click(screen.getByRole("button", { name: "返回联系人" }));
     expect(shell).toHaveAttribute("data-mobile-panel", "contacts");
+  });
+
+  it("restores a conversation after it was hidden by the mobile session list", async () => {
+    // 测试目标：验证窄屏返回会话列表后，重开同一会话也会恢复阅读位置。
+    // 构造方法：模拟窄屏的列表尺寸，进入周然会话并滚动，返回会话列表后模拟隐藏区的零滚动事件。
+    // 输入数据：视口宽度 320px，周然会话位置 75px，隐藏期间消息列表高度和滚动值均为 0。
+    // 预期行为：重新打开周然时消息列表恢复到 75px。
+    Object.defineProperty(window, "innerWidth", { configurable: true, value: 320 });
+    const user = userEvent.setup();
+    renderShell();
+    const list = screen.getByLabelText("消息列表");
+    simulateMessageListLayout(list);
+
+    await user.click(screen.getByRole("button", { name: /周然 收到，明天同步/ }));
+    list.scrollTop = 75;
+    fireEvent.scroll(list);
+    await user.click(screen.getByRole("button", { name: "返回会话" }));
+    expect(list.clientHeight).toBe(0);
+    list.scrollTop = 0;
+    fireEvent.scroll(list);
+    await user.click(screen.getByRole("button", { name: /周然 收到，明天同步/ }));
+
+    expect(screen.getByRole("heading", { level: 1, name: "周然" })).toBeInTheDocument();
+    expect(list.scrollTop).toBe(75);
   });
 
   it("opens the profile editor with current values and applies saved text to the running profile", async () => {

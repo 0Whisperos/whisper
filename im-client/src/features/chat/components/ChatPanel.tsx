@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import type { ChatApiError } from "../api";
 import type { ChatConversation, ChatMessage, ChatReplyTarget, ChatSelfProfile } from "../types";
@@ -13,9 +13,9 @@ import { ChatMessageBubble } from "./ChatMessageBubble";
 import { ReplyComposerBanner } from "./ReplyComposerBanner";
 import { replyAuthor } from "./ReplyQuote";
 import { useReplyNavigation } from "../hooks/useReplyNavigation";
+import { useChatMessageScroll, type ChatScrollPositions } from "../hooks/useChatMessageScroll";
 import { ContextMenu } from "../../../shared/ui/ContextMenu";
 
-const MESSAGE_LIST_BOTTOM_THRESHOLD = 32;
 const EMPTY_DRAFT_BLOCKS: ChatDraftBlock[] = [{ type: "text", id: "text-0", text: "" }];
 
 interface ChatPanelProps {
@@ -31,8 +31,11 @@ interface ChatPanelProps {
   canSend: boolean;
   statusMessage: string;
   isHistoryLoading: boolean;
+  hasLoadedInitialHistory?: boolean;
   historyError: ChatApiError | null;
   hasMoreHistory: boolean;
+  scrollPositions?: ChatScrollPositions;
+  scrollVisibilityKey?: string;
   onLoadOlderHistory: () => void;
   onRetryHistory: () => void;
   isDetailOpen: boolean;
@@ -67,8 +70,11 @@ export function ChatPanel({
   canSend,
   statusMessage,
   isHistoryLoading,
+  hasLoadedInitialHistory,
   historyError,
   hasMoreHistory,
+  scrollPositions,
+  scrollVisibilityKey,
   onLoadOlderHistory,
   onRetryHistory,
   isDetailOpen,
@@ -82,114 +88,26 @@ export function ChatPanel({
   onSendRich = () => undefined, apiBaseUrl = "", accessToken = "", userId = self.userId, attachmentResourceCache,
   replyTo = null, onSelectReply = () => undefined, onForwardMessage, composerBusy = false, clipboardContextKey,
 }: ChatPanelProps) {
-  const messageListRef = useRef<HTMLElement | null>(null);
+  const { messageListRef, isAtBottom, handleScroll, handleWheel, handleLayoutChange, jumpToBottom } = useChatMessageScroll({
+    conversation,
+    selfUserId: self.userId,
+    scrollPositions,
+    scrollVisibilityKey,
+    hasLoadedInitialHistory: hasLoadedInitialHistory ?? (!isHistoryLoading && !historyError),
+    isHistoryLoading,
+    hasMoreHistory,
+    hasHistoryError: Boolean(historyError),
+    onLoadOlderHistory,
+  });
   const composerRef = useRef<ComposerHandle | null>(null);
   const replyNavigation = useReplyNavigation(conversation, messageListRef);
   const [hoveredMessageKey, setHoveredMessageKey] = useState<string | null>(null);
-  const [isAtBottom, setIsAtBottom] = useState(true);
-  const isAtBottomRef = useRef(true);
-  const shouldStickToBottomRef = useRef(true);
-  const previousConversationRef = useRef<number | null>(null);
-  const previousLatestMessageKeyRef = useRef<string | null>(null);
-  const previousHistoryLoadingRef = useRef(isHistoryLoading);
   const unreadCount = unreadIncomingCount(conversation, self.userId);
   const { imageResources, imageFailures, imageContext, resolvedAttachmentCache, retryImage, recoverImage } =
     useChatImageResources(conversation, apiBaseUrl, accessToken, userId, attachmentResourceCache);
   const interactions = useChatImageInteractions(conversation, self.userId, imageContext, resolvedAttachmentCache, (target) => {
     onSelectReply(target); composerRef.current?.focus();
   }, (message) => { onForwardMessage?.(message, () => composerRef.current?.focus()); }, onRecallMessage, pendingRecallIds);
-  const updateBottomState = useCallback((list: HTMLElement) => {
-    const atBottom = list.scrollHeight - list.clientHeight - list.scrollTop <= MESSAGE_LIST_BOTTOM_THRESHOLD;
-    isAtBottomRef.current = atBottom;
-    shouldStickToBottomRef.current = atBottom;
-    setIsAtBottom(atBottom);
-  }, []);
-  const keepBottomAfterLayoutChange = useCallback(() => {
-    const list = messageListRef.current;
-    if (!list || !shouldStickToBottomRef.current) {
-      return;
-    }
-    list.scrollTop = list.scrollHeight;
-    updateBottomState(list);
-  }, [updateBottomState]);
-
-  useEffect(() => {
-    const list = messageListRef.current;
-    if (!list || typeof ResizeObserver === "undefined") {
-      return;
-    }
-    const observer = new ResizeObserver(() => keepBottomAfterLayoutChange());
-    list.querySelectorAll<HTMLElement>(".auth-message-group").forEach((group) => observer.observe(group));
-    return () => observer.disconnect();
-  }, [conversation.conversationId, conversation.messages, keepBottomAfterLayoutChange]);
-  const pendingScrollAnchorRef = useRef<{
-    conversationId: number;
-    messageKey: string | null;
-    offset: number;
-    scrollTop: number;
-    scrollHeight: number;
-    messages: ChatConversation["messages"];
-  } | null>(null);
-
-  useLayoutEffect(() => {
-    const anchor = pendingScrollAnchorRef.current;
-    if (!anchor) {
-      return;
-    }
-    const list = messageListRef.current;
-    if (anchor.conversationId !== conversation.conversationId) {
-      pendingScrollAnchorRef.current = null;
-      return;
-    }
-    if (conversation.messages !== anchor.messages && list) {
-      const listTop = list.getBoundingClientRect().top;
-      const anchoredMessage = anchor.messageKey
-        ? Array.from(list.querySelectorAll<HTMLElement>("[data-message-key]")).find((message) => (
-          message.dataset.messageKey === anchor.messageKey
-        )) ?? null
-        : null;
-      if (anchoredMessage) {
-        list.scrollTop += anchoredMessage.getBoundingClientRect().top - listTop - anchor.offset;
-      } else {
-        list.scrollTop = anchor.scrollTop + list.scrollHeight - anchor.scrollHeight;
-      }
-      updateBottomState(list);
-      pendingScrollAnchorRef.current = null;
-    } else if (!isHistoryLoading) {
-      pendingScrollAnchorRef.current = null;
-    }
-  }, [conversation.conversationId, conversation.messages, isHistoryLoading, updateBottomState]);
-
-  useLayoutEffect(() => {
-    const list = messageListRef.current;
-    const latestMessage = conversation.messages[conversation.messages.length - 1];
-    const latestMessageKey = latestMessage?.localKey ?? null;
-    const isConversationChange = previousConversationRef.current !== conversation.conversationId;
-    const isNewLatestMessage = previousLatestMessageKeyRef.current !== latestMessageKey;
-    const hasJustFinishedLoadingHistory = previousHistoryLoadingRef.current && !isHistoryLoading;
-
-    previousConversationRef.current = conversation.conversationId;
-    previousLatestMessageKeyRef.current = latestMessageKey;
-    previousHistoryLoadingRef.current = isHistoryLoading;
-
-    if (!list) {
-      return;
-    }
-    if (isConversationChange) {
-      shouldStickToBottomRef.current = true;
-      list.scrollTop = list.scrollHeight;
-      updateBottomState(list);
-    } else if (hasJustFinishedLoadingHistory && shouldStickToBottomRef.current) {
-      list.scrollTop = list.scrollHeight;
-      updateBottomState(list);
-    } else if (isNewLatestMessage && latestMessage?.senderUserId === self.userId) {
-      list.scrollTop = list.scrollHeight;
-      updateBottomState(list);
-    } else if (isNewLatestMessage && isAtBottomRef.current) {
-      list.scrollTop = list.scrollHeight;
-      updateBottomState(list);
-    }
-  }, [conversation.conversationId, conversation.messages, isHistoryLoading, self.userId, updateBottomState]);
 
   useEffect(() => {
     const list = messageListRef.current;
@@ -208,32 +126,6 @@ export function ChatPanel({
     list.querySelectorAll<HTMLElement>("[data-conversation-seq]").forEach((message) => observer.observe(message));
     return () => observer.disconnect();
   }, [conversation.conversationId, conversation.messages, onReadThrough]);
-
-  const handleMessageListScroll = () => {
-    const list = messageListRef.current;
-    if (!list) {
-      return;
-    }
-    updateBottomState(list);
-    if (list.scrollTop > MESSAGE_LIST_BOTTOM_THRESHOLD || !hasMoreHistory || isHistoryLoading || historyError) {
-      return;
-    }
-    if (!pendingScrollAnchorRef.current) {
-      const listTop = list.getBoundingClientRect().top;
-      const visibleMessage = Array.from(list.querySelectorAll<HTMLElement>("[data-message-key]")).find((message) => (
-        message.getBoundingClientRect().bottom > listTop
-      ));
-      pendingScrollAnchorRef.current = {
-        conversationId: conversation.conversationId,
-        messageKey: visibleMessage?.dataset.messageKey ?? null,
-        offset: visibleMessage ? visibleMessage.getBoundingClientRect().top - listTop : 0,
-        scrollTop: list.scrollTop,
-        scrollHeight: list.scrollHeight,
-        messages: conversation.messages,
-      };
-    }
-    onLoadOlderHistory();
-  };
 
   return (
     <section className="auth-chat-panel" aria-label="聊天详情">
@@ -260,7 +152,8 @@ export function ChatPanel({
           />
         </div>
       </header>
-      <section ref={messageListRef} className="auth-message-list" aria-label="消息列表" aria-live="polite" onScroll={handleMessageListScroll}>
+      <section ref={messageListRef} className="auth-message-list" aria-label="消息列表" aria-live="polite"
+        onScroll={handleScroll} onWheel={handleWheel}>
         {conversation.messages.length === 0 && !isHistoryLoading && !historyError ? (
           <p className="auth-empty-state">暂无聊天记录</p>
         ) : null}
@@ -312,7 +205,7 @@ export function ChatPanel({
                         imageContext={imageContext} imageResources={imageResources} imageFailures={imageFailures}
                         onMessageMenu={interactions.openMessageMenu} onImageMenu={interactions.openImageMenu}
                         onCloseMenu={interactions.closeMenu} onOpenImage={interactions.openImage}
-                        onImageLayout={keepBottomAfterLayoutChange} onRecoverImage={recoverImage} onRetryImage={retryImage}
+                        onImageLayout={handleLayoutChange} onRecoverImage={recoverImage} onRetryImage={retryImage}
                         onLocateReply={replyNavigation.locateReply} />
                     </div>
                   </div>
@@ -349,13 +242,7 @@ export function ChatPanel({
             type="button"
             className="auth-new-messages-button"
             aria-label={`跳转到最新消息，${unreadCount} 条未读`}
-            onClick={() => {
-              const list = messageListRef.current;
-              if (list) {
-                list.scrollTop = list.scrollHeight;
-                updateBottomState(list);
-              }
-            }}
+            onClick={jumpToBottom}
           >
             <svg className="auth-new-messages-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
               <path d="m5 2 7 7 7-7" />

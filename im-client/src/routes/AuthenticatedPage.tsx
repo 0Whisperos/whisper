@@ -6,6 +6,7 @@ import { AuthenticatedShell } from "../features/chat/components/AuthenticatedShe
 import { AvatarResourceCache } from "../features/chat/avatarResourceCache";
 import { AttachmentResourceCache } from "../features/chat/attachmentResourceCache";
 import { useChatData } from "../features/chat/hooks/useChatData";
+import type { ChatScrollPositions } from "../features/chat/hooks/useChatMessageScroll";
 import { useChatMessaging } from "../features/chat/hooks/useChatMessaging";
 import { useMessageRecall } from "../features/chat/hooks/useMessageRecall";
 import { useRecallStatusSync, type RecallTarget } from "../features/chat/hooks/useRecallStatusSync";
@@ -31,6 +32,10 @@ export function AuthenticatedPage({ apiBaseUrl, session, refreshSession, isLoggi
   const owner = `${apiBaseUrl.replace(/\/+$/, "")}:${session.userId}`;
   const currentOwnerRef = useRef(owner);
   currentOwnerRef.current = owner;
+  const scrollHistoryRef = useRef<{ owner: string; positions: ChatScrollPositions } | null>(null);
+  if (scrollHistoryRef.current?.owner !== owner) {
+    scrollHistoryRef.current = { owner, positions: new Map() };
+  }
   const chatData = useChatData(apiBaseUrl, session);
   const avatarResourceCacheRef = useRef<AvatarResourceCache | null>(null);
   if (!avatarResourceCacheRef.current) {
@@ -197,7 +202,9 @@ export function AuthenticatedPage({ apiBaseUrl, session, refreshSession, isLoggi
       onReplyTargetsChange={updateDraftRecallTargets}
       loadConversationHistory={chatData.loadHistory}
       loadOlderConversationHistory={chatData.loadOlderHistory}
+      hasLoadedConversationHistory={chatData.hasLoadedHistory}
       hasMoreConversationHistory={chatData.hasMoreHistory}
+      scrollPositions={scrollHistoryRef.current.positions}
       onDeliveredAck={sendDeliveredAck}
       onReadAck={messaging.markReadThrough}
       retryConversationHistory={(conversationId) => { void chatData.retryHistory(conversationId); recallSync.retry(); }}

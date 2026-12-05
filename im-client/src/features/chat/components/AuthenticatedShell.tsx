@@ -6,6 +6,7 @@ import { recallReply } from "../messageRecall";
 import type { RecallTarget } from "../hooks/useRecallStatusSync";
 import { useChatComposer } from "../hooks/useChatComposer";
 import { useChatLayout } from "../hooks/useChatLayout";
+import type { ChatScrollPositions } from "../hooks/useChatMessageScroll";
 import { useChatWorkspace } from "../hooks/useChatWorkspace";
 import { useThemeMode } from "../hooks/useThemeMode";
 import { useAvatarObjectUrl } from "../hooks/useAvatarObjectUrl";
@@ -45,7 +46,9 @@ interface AuthenticatedShellProps {
   onForwardMessage?: (conversationId: number, body: ForwardMessageBody) => string | null;
   loadConversationHistory?: (conversationId: number) => Promise<number | null>;
   loadOlderConversationHistory?: (conversationId: number) => Promise<number | null>;
+  hasLoadedConversationHistory?: (conversationId: number) => boolean;
   hasMoreConversationHistory?: (conversationId: number) => boolean;
+  scrollPositions?: ChatScrollPositions;
   onDeliveredAck?: (conversationId: number, deliveredSeq: number) => void;
   onReadAck?: (conversationId: number, readSeq: number) => void;
   retryConversationHistory?: (conversationId: number) => void;
@@ -73,7 +76,9 @@ export function AuthenticatedShell({
   onForwardMessage = () => null,
   loadConversationHistory,
   loadOlderConversationHistory,
+  hasLoadedConversationHistory,
   hasMoreConversationHistory = () => false,
+  scrollPositions,
   onDeliveredAck,
   onReadAck,
   retryConversationHistory,
@@ -271,6 +276,8 @@ export function AuthenticatedShell({
         <>
           <ChatPanel
             conversation={workspace.activeConversation}
+            scrollPositions={scrollPositions}
+            scrollVisibilityKey={`${workspace.view}:${workspace.mobilePanel}`}
             self={selfProfile}
             connectionLabel={connectionLabel}
             draft={drafts.draft}
@@ -290,6 +297,7 @@ export function AuthenticatedShell({
               forwarding.open(message);
             }}
             isHistoryLoading={loadingConversationId === workspace.activeConversationId}
+            hasLoadedInitialHistory={hasLoadedConversationHistory?.(workspace.activeConversation.conversationId)}
             historyError={getConversationHistoryError(workspace.activeConversationId)}
             hasMoreHistory={hasMoreConversationHistory(workspace.activeConversationId)}
             onLoadOlderHistory={() => { void loadOlderConversationHistory?.(workspace.activeConversationId); }}

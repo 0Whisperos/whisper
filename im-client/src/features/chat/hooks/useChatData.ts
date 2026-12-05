@@ -366,6 +366,7 @@ export function useChatData(apiBaseUrl: string, session: AuthSession) {
     updateSelfProfile,
     loadingConversationId,
     historyError: (conversationId: number) => historyErrors[conversationId] ?? null,
+    hasLoadedHistory: (conversationId: number) => isCurrentOwner && loadedConversationIdsRef.current.has(conversationId),
     hasMoreHistory: (conversationId: number) => historyAvailability[conversationId] ?? false,
   };
 }

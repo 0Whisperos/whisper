@@ -138,6 +138,75 @@ describe("AuthenticatedPage", () => {
     expect(screen.getByText(/聊天连接在线：connection-uuid/)).toBeInTheDocument();
   });
 
+  it("restores the reading position through a credential refresh and isolates it from a different account", () => {
+    // 测试目标：验证登录页面重建会话面板时保留本账号位置，切换账号时清除同 ID 会话的旧位置。
+    // 构造方法：滚动真实聊天面板，模拟凭证续期导致数据加载并卸载面板，恢复数据后再以另一账号重复加载。
+    // 输入数据：会话 10002 有六条等高消息，上次位置 180px，两个账号都使用会话 ID 10002。
+    // 预期行为：原账号回到 180px，另一账号首次进入时显示列表末尾。
+    const conversation = chatMockData.conversations[10002];
+    const data = {
+      ...chatMockData,
+      conversations: {
+        ...chatMockData.conversations,
+        [conversation.conversationId]: {
+          ...conversation,
+          messages: Array.from({ length: 6 }, (_, index) => ({
+            ...conversation.messages[0],
+            localKey: `reading-${index + 1}`,
+            messageId: `reading-${index + 1}`,
+            conversationSeq: index + 1,
+          })),
+        },
+      },
+    };
+    const initialData = useChatDataMock.getMockImplementation()?.();
+    const chatState = { ...initialData, data, hasLoadedHistory: () => true };
+    useChatDataMock.mockReturnValue(chatState);
+
+    const originalRect = HTMLElement.prototype.getBoundingClientRect;
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+      if (this.getAttribute("aria-label") === "消息列表") return new DOMRect(0, 0, 300, 100);
+      const list = this.closest<HTMLElement>('[aria-label="消息列表"]');
+      if (list && this.dataset.messageKey) {
+        const row = Array.from(list.querySelectorAll("[data-message-key]")).indexOf(this);
+        return new DOMRect(0, row * 100 - list.scrollTop, 300, 100);
+      }
+      return originalRect.call(this);
+    });
+    const originalClientHeight = Object.getOwnPropertyDescriptor(Element.prototype, "clientHeight")!.get!;
+    vi.spyOn(Element.prototype, "clientHeight", "get").mockImplementation(function (this: Element) {
+      return this.getAttribute("aria-label") === "消息列表" ? 100 : originalClientHeight.call(this);
+    });
+    const originalScrollHeight = Object.getOwnPropertyDescriptor(Element.prototype, "scrollHeight")!.get!;
+    vi.spyOn(Element.prototype, "scrollHeight", "get").mockImplementation(function (this: Element) {
+      return this.getAttribute("aria-label") === "消息列表"
+        ? this.querySelectorAll("[data-message-key]").length * 100
+        : originalScrollHeight.call(this);
+    });
+
+    const props = { apiBaseUrl: "http://127.0.0.1:8080", session, refreshSession: vi.fn(), isLoggingOut: false, onLogout: vi.fn() };
+    const view = render(<AuthenticatedPage {...props} />);
+    const list = screen.getByRole("region", { name: "消息列表" });
+    list.scrollTop = 180;
+    fireEvent.scroll(list);
+
+    const refreshedSession = { ...session, accessToken: "refreshed-token" };
+    useChatDataMock.mockReturnValue({ ...chatState, data: null, isLoading: true });
+    view.rerender(<AuthenticatedPage {...props} session={refreshedSession} />);
+    expect(screen.queryByRole("region", { name: "消息列表" })).toBeNull();
+    useChatDataMock.mockReturnValue(chatState);
+    view.rerender(<AuthenticatedPage {...props} session={refreshedSession} />);
+    expect(screen.getByRole("region", { name: "消息列表" }).scrollTop).toBe(180);
+
+    const otherSession = { ...session, userId: 20099, accessToken: "other-account-token" };
+    useChatDataMock.mockReturnValue({ ...chatState, data: null, isLoading: true });
+    view.rerender(<AuthenticatedPage {...props} session={otherSession} />);
+    useChatDataMock.mockReturnValue({ ...chatState, data: { ...data, self: { ...data.self, userId: otherSession.userId } } });
+    view.rerender(<AuthenticatedPage {...props} session={otherSession} />);
+    const otherList = screen.getByRole("region", { name: "消息列表" });
+    expect(otherList.scrollTop + otherList.clientHeight).toBeGreaterThanOrEqual(otherList.scrollHeight);
+  });
+
   it("reloads friend requests and friend data after a friend request push", async () => {
     // 测试目标：验证收到 friend_request_updated WebSocket 帧后重新加载收发申请首屏和好友列表。
     // 构造方法：mock 已认证连接并渲染页面，从连接配置中取出 onServerFrame 回调后注入申请更新帧。
