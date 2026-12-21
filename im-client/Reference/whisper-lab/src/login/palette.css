@@ -1,0 +1,28 @@
+.log-folio {
+  --fo-paper:#eee5d2; --fo-sun:#d76640; --fo-haze:#c7c1a9; --fo-mid:#a4ae9b;
+  --fo-deep:#566d59; --fo-forest:#81937b; --fo-ink:#2f473c; --fo-lake:#bbc5ae;
+  --fo-cut:#f7efdb; --fo-track:var(--fo-paper); --fo-window:var(--fo-deep); --fo-bird:var(--fo-ink);
+  --log-ground:var(--fo-paper); --log-ground-line:#c9bfa3; --log-ground-ink:#474439;
+  --log-dino:#95b184; --log-dino-edge:#293b32; --log-dino-shade:#536f54; --log-belly:#f8eac1;
+  --log-scarf:#d96139; --log-bag:#b07745; --log-flap:#f3be70; --log-blush:#e5a171;
+  --log-sky:var(--fo-paper);
+}
+[data-theme=dark] .log-folio {
+  --fo-paper:#343933; --fo-sun:#e79c71; --fo-haze:#4f584d; --fo-mid:#746d5c;
+  --fo-deep:#445348; --fo-forest:#65705a; --fo-ink:#192822; --fo-lake:#91876e;
+  --fo-cut:#a4a187; --fo-track:#7a765e; --fo-window:#ffc977; --fo-bird:#bdb497;
+  --log-ground:#35382f; --log-ground-line:#555746; --log-ground-ink:#e7dbc4;
+}
+.log-relay {
+  --ci-sun:#ffefd1; --ci-cloud:#ffffffe0; --ci-red:#f06855; --ci-far:#c2bde5; --ci-mid:#868ecb;
+  --ci-near:#646fae; --ci-antenna:#4b538d; --ci-windows:#ffdfaf; --ci-rail:#343958;
+  --log-ground:#e4e5f4; --log-ground-line:#aaaed4; --log-ground-ink:#3e4266;
+  --log-dino:#91e2c7; --log-dino-edge:#252e52; --log-shadow:#252e52; --log-scarf:#f6634e;
+  --log-sky:linear-gradient(180deg,#d1ddff 0%,#e7e5fe 43%,#ffe0c4 79%);
+}
+[data-theme=dark] .log-relay {
+  --ci-sun:#f5b077; --ci-cloud:#6c6393; --ci-red:#ff937c; --ci-far:#4a4679; --ci-mid:#303563;
+  --ci-near:#262b50; --ci-antenna:#1e2045; --ci-windows:#f6cb8e; --ci-rail:#121734;
+  --log-ground:#232943; --log-ground-line:#414771; --log-ground-ink:#cbd0f4;
+  --log-sky:linear-gradient(180deg,#171b3b 0%,#423b71 46%,#a67088 85%);
+}

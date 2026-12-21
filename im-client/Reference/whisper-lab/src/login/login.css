@@ -1,0 +1,156 @@
+.log-page {
+  position:relative; display:grid; height:100%; width:100%; overflow:auto;
+  background:var(--panel); isolation:isolate; --log-radius:8px;
+  grid-template-columns:minmax(0,1.35fr) minmax(400px,1fr);
+  grid-template-areas:"game access"; grid-template-rows:minmax(540px,1fr);
+}
+.log-head {
+  position:absolute; z-index:3; left:clamp(26px,3.8vw,66px); right:clamp(22px,3vw,56px);
+  top:clamp(20px,4vh,45px); display:flex; justify-content:space-between; align-items:center;
+  pointer-events:none; font-size:22px;
+}
+.log-head .login-controls { pointer-events:auto }
+.log-game { grid-area:game }
+.log-access { grid-area:access; display:grid; place-items:center; padding:69px 36px 36px; min-width:0 }
+.log-sheet { width:min(100%,338px); --log-gap:19px; font-size:14px }
+.log-intro { display:flex; align-items:center; justify-content:space-between; margin-bottom:30px; gap:10px }
+.log-sheet h1 { font:750 29px/1.4 var(--sans); letter-spacing:-.035em }
+.log-form,.log-field { display:grid; gap:var(--log-gap); min-width:0 }
+.log-field { gap:8px; font-size:13px; font-weight:600 }
+.log-field-inner {
+  background:var(--panel); height:45px; border-radius:var(--log-radius); display:flex; align-items:stretch;
+  border:1px solid color-mix(in srgb,var(--line) 76%,var(--muted));
+  transition:border-color .15s,box-shadow .15s;
+}
+.log-field-inner:focus-within {
+  border-color:var(--accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 12%,transparent);
+}
+.log-field input { flex:1; width:100%; padding:0 13px; line-height:1.5; font-size:14px; font-weight:500 }
+.log-eye { display:grid; place-items:center; width:42px; color:var(--muted) }
+.log-eye:hover { color:var(--ink) }
+.log-options { display:flex; align-items:center; justify-content:space-between; margin:-3px 0 3px; font-size:13px }
+.log-options label,.log-link,.log-primary,.log-demo-text {
+  display:inline-flex; align-items:center; gap:7px; justify-content:center;
+}
+.log-options label { color:var(--muted); cursor:pointer }
+.log-options input { width:15px; height:15px; margin:0; accent-color:var(--accent); cursor:pointer }
+.log-options input:focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+.log-link { color:var(--accent); font-size:13px; font-weight:600; min-height:24px }
+.log-link:hover { text-decoration:underline; text-underline-offset:4px }
+.log-primary {
+  width:100%; height:46px; border-radius:var(--log-radius); background:var(--accent); color:var(--on-accent);
+  font-weight:650; font-size:15px; gap:9px;
+}
+.log-primary:hover:not(:disabled) { background:color-mix(in srgb,var(--accent) 90%,var(--ink)) }
+.log-primary:active:not(:disabled) { transform:scale(.985) }
+.log-primary .lucide-arrow-right { transition:transform .2s }
+.log-primary:hover .lucide-arrow-right { transform:translateX(3px) }
+.log-primary:focus-visible { outline:2px solid var(--on-accent); outline-offset:-4px }
+.log-page button:disabled { opacity:.68 }
+.log-error { color:var(--danger); font-size:13px; line-height:1.45; margin-top:-8px }
+.log-saved { margin-top:32px }
+.log-saved-line { display:flex; gap:14px; align-items:center; color:var(--muted); font-size:12px }
+.log-saved-line:before,.log-saved-line:after { content:""; flex:1; height:1px; background:var(--line) }
+.log-demo {
+  width:calc(100% + 18px); margin:10px -9px -9px; padding:9px; border-radius:var(--log-radius);
+  display:flex; align-items:center; min-height:49px; gap:10px; text-align:left;
+}
+.log-demo:hover { background:var(--wash) }
+.log-profile { display:flex; flex-direction:column; font-size:13px; font-weight:650; gap:1px }
+.log-profile small { font-size:11px; color:var(--muted); font-weight:500; letter-spacing:.03em }
+.log-demo-text { font-size:13px; margin-left:auto; color:var(--accent); font-weight:600; gap:3px }
+.log-demo-text svg { transition:transform .18s ease }
+.log-demo:hover .log-demo-text svg { transform:translateX(3px) }
+.log-success>svg { color:var(--accent); margin-bottom:14px }
+.log-success p { margin-top:20px; color:var(--muted) }
+.log-success strong { display:block; font:600 28px/1.5 var(--mono); color:var(--accent); margin:7px 0 26px; letter-spacing:.08em }
+.log-spin { animation:log-spin 1s linear infinite }
+@keyframes log-spin { to{ transform:rotate(360deg) } }
+.log-folio {
+  --log-radius:3px; grid-template-columns:minmax(386px,.88fr) minmax(0,1.12fr);
+  grid-template-areas:"access game"; padding:0 clamp(26px,4.5vw,96px) 0 0;
+}
+.log-folio .log-head { left:5%; right:4.5%; top:clamp(19px,3.8vh,45px) }
+.log-folio .brand { font:640 1.16em/1 var(--serif); letter-spacing:-.035em }
+.log-folio .log-game { margin:clamp(80px,12vh,142px) 0 clamp(30px,7.5vh,98px) }
+.log-folio .log-access { padding:69px 55px 32px }
+.log-folio .log-sheet { max-width:324px }
+.log-folio .log-sheet h1 { font:700 32px/1.4 var(--serif); letter-spacing:.025em }
+.log-folio .log-field-inner { border:0; border-radius:0; border-bottom:1px solid color-mix(in srgb,var(--line) 65%,var(--muted)); height:40px }
+.log-folio .log-field-inner:focus-within { box-shadow:0 1px 0 var(--accent); border-color:var(--accent) }
+.log-folio .log-field input { padding-left:0 }
+.log-folio .log-eye { width:30px }
+.log-folio .log-field { gap:4px }
+.log-folio .log-saved-line:before { display:none }
+.log-relay {
+  grid-template-columns:minmax(0,1fr); grid-template-areas:"game" "access";
+  grid-template-rows:minmax(260px,1.12fr) minmax(280px,1fr); --log-radius:5px;
+}
+.log-relay .log-access { padding:24px 45px 35px }
+.log-relay .log-sheet { width:min(100%,820px); display:grid; grid-template-columns:1fr auto; align-items:center; row-gap:27px }
+.log-relay .log-intro { margin:0; grid-area:1/1; justify-content:flex-start; gap:28px }
+.log-relay .log-intro h1 { font-size:26px }
+.log-relay .log-saved { margin:0; grid-area:1/2 }
+.log-relay .log-saved-line { display:none }
+.log-relay .log-demo { gap:10px; margin-top:-9px }
+.log-relay .log-demo-text { margin-left:10px }
+.log-relay .log-form { grid-row:2; grid-column:1/-1; grid-template-columns:1fr 1fr 126px; align-items:end; gap:15px }
+.log-relay .log-primary { grid-area:1/3; height:45px }
+.log-relay .log-options { grid-area:2/1/3/3; justify-content:flex-start; gap:24px; margin:0 }
+.log-relay .log-error { grid-row:3; grid-column:1/-1; margin:0 }
+.log-relay .log-sheet[data-page=register] { grid-template-columns:1fr }
+.log-relay .log-sheet[data-page=register] .log-form { grid-template-columns:1fr 1fr 1fr 104px }
+.log-relay .log-sheet[data-page=register] .log-primary { grid-area:1/4 }
+.log-relay .log-success { width:300px; max-width:100%; grid-column:1/-1; justify-self:center; text-align:center }
+.log-relay .log-success>svg { display:none }
+.log-relay .log-success p { margin-top:8px }
+.log-relay .log-success strong { margin-bottom:14px }
+@media (max-width:900px) {
+  .log-tide { grid-template-columns:minmax(0,1fr) 360px }
+  .log-folio { grid-template-columns:354px minmax(0,1fr) }
+  .log-folio .log-access { padding-inline:32px }
+  .log-relay .log-access { padding-inline:32px }
+  .log-relay .log-sheet[data-page=register] .log-form { grid-template-columns:1fr 1fr 1fr 90px; gap:10px }
+}
+@media (max-width:700px) {
+  .log-page {
+    height:100%; display:flex; flex-direction:column; justify-content:flex-start;
+    padding:0; min-height:0; --log-radius:6px;
+  }
+  .log-head { position:static; flex:none; height:54px; margin:0 17px; font-size:18px }
+  .log-page .log-access { order:1; flex:1 0 auto; padding:15px 26px 22px }
+  .log-page .log-sheet { display:block; width:min(100%,338px); --log-gap:14px }
+  .log-page .log-intro { margin:0 0 19px; justify-content:space-between }
+  .log-page .log-intro h1 { font-size:24px }
+  .log-page .log-form,.log-page .log-sheet[data-page=register] .log-form {
+    display:flex; flex-direction:column; gap:var(--log-gap); align-items:stretch;
+  }
+  .log-page .log-options { justify-content:space-between; margin:0 }
+  .log-page .log-field { gap:5px }
+  .log-page .log-field-inner,.log-page .log-primary { height:41px }
+  .log-page .log-saved { margin:15px 0 0 }
+  .log-page .log-demo { margin:4px -9px -9px }
+  .log-page .log-saved-line { display:flex }
+  .log-page .log-demo-text { margin-left:auto }
+  .log-page .log-game { margin:0; flex:0 0 clamp(180px,35vh,380px); order:2; --shore:44px; --unit:min(17cqw,29cqh,85px) }
+  .log-page:not(.log-relay) .log-view { position:absolute; height:auto; bottom:0; width:100% }
+  .log-page .log-head .login-controls { gap:4px }
+  .log-head .tool { width:30px; height:30px }
+  .log-head .themes { padding:2px }
+}
+@media (max-width:700px) and (max-height:660px) {
+  .log-page .log-sheet { --log-gap:10px }
+  .log-head { height:49px; margin:0 12px; font-size:16px }
+  .log-page .log-access { padding:7px 22px 16px }
+  .log-page .log-intro { margin-bottom:12px }
+  .log-page .log-intro h1 { font-size:22px }
+  .log-page .log-field-inner, .log-page .log-primary { height:37px }
+  .log-page .log-field { gap:3px }
+  .log-page .log-saved { margin-top:10px }
+  .log-page .log-game { flex-basis:clamp(144px,27vh,176px); --shore:40px }
+}
+@media (min-width:701px) and (max-height:660px) {
+  .log-sheet { --log-gap:14px }
+  .log-intro { margin-bottom:20px }
+  .log-saved { margin-top:22px }
+}

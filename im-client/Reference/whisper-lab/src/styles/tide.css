@@ -1,0 +1,79 @@
+.tide .directory{background:var(--panel)}
+.tide .dir-title .mark{color:var(--accent)}
+.tide .conversation,.tide .conversation-head,.tide .msg-tools .tool{background:var(--paper)}
+.tide .date-line{font-size:11.5px;font-variant-numeric:tabular-nums}
+.tide .date-line svg{color:var(--accent);opacity:.72}
+/* Keep the avatar column even on compact rows. Reserve the opposite edge for actions and receipts. */
+.tide .msg{--portrait:32px;--gap:10px;--actions:72px;--measure:76%;gap:var(--gap);padding-bottom:8px}
+.tide .msg.own{flex-direction:row-reverse;--actions:96px}
+.tide .byline-avatar{width:var(--portrait)}
+.chat-view.tide .thread .msg-main{
+  max-width:min(var(--measure),545px,calc(100% - var(--portrait) - var(--gap) - var(--actions)));
+  scroll-margin-block:25px;
+}
+.tide .msg.grouped.own:has(.retry){--actions:112px}
+.tide .thread .msg-main:focus-visible{outline:1.5px solid var(--accent);outline-offset:2px;border-radius:10px}
+.tide .bubble{padding:9px 13px;background:var(--other);border-radius:4px 14px 14px 14px;font-size:14.5px}
+.tide .own .bubble{border-radius:14px 4px 14px 14px;background:var(--mine);color:var(--mine-text)}
+.tide .grouped .bubble{border-radius:13px}
+.tide .tide-info{
+  position:absolute;bottom:calc(100% + 1px);left:0;display:flex;align-items:center;gap:7px;
+  white-space:nowrap;font-size:10.5px;line-height:15px;font-variant-numeric:tabular-nums;
+  color:var(--muted);user-select:none;pointer-events:none;visibility:hidden;opacity:0;
+  transition:opacity .13s,visibility .13s;
+}
+.tide .own .tide-info{left:auto;right:0}
+.tide .byline .tide-info{bottom:auto;left:calc(100% + 8px)}
+.tide .grouped .tide-info{left:calc(100% + 8px);bottom:29px}
+.tide .grouped.own .tide-info{left:auto;right:calc(100% + 8px)}
+.tide .msg-main:is(:hover,:focus-visible,:has(:focus-visible)) .tide-info{visibility:visible;opacity:1}
+.tide .msg-main:focus-visible>.tide-info{bottom:calc(100% + 4px)}
+.tide .grouped .msg-main:focus-visible>.tide-info{bottom:29px}
+.tide .msg-main:focus-within:not(:hover,:focus-visible,:has(:focus-visible)) .msg-tools{
+  visibility:hidden;opacity:0;pointer-events:none;
+}
+.tide .tide-receipt,.tide .tide-sending{position:absolute;right:100%;bottom:2px;color:var(--hint)}
+.tide .tide-receipt{
+  display:grid;place-items:center;width:14px;height:14px;margin-right:7px;
+  border:1.5px solid currentColor;border-radius:50%;transition:color .18s;
+}
+.tide .tide-receipt:has(svg){color:var(--accent)}
+.tide .tide-receipt svg{stroke-width:2.8;animation:tide-check .18s ease-out}
+.tide .tide-sending{margin-right:7px}
+@keyframes tide-check{from{opacity:0;transform:scale(.58)}to{opacity:1;transform:none}}
+.chat-view.tide .msg .msg-tools{left:100%;right:auto;bottom:0;box-shadow:none;background:none}
+.chat-view.tide .msg.own .msg-tools{left:auto;right:100%}
+.chat-view.tide .tide-receipt~.msg-tools{padding-right:27px}
+.tide .quotation{background:color-mix(in srgb,var(--accent) 8%,transparent);border-radius:2px 6px 6px 2px;padding:5px 10px;margin:0 -3px 6px;max-width:calc(100% + 6px)}
+.tide .quotation:not(:hover){color:var(--quote-text,var(--muted))}
+.tide .quotation b{display:none}
+.tide .bubble.photo-only{background:none;padding:0;overflow:hidden;border-radius:12px}
+.tide .own .retry{margin-left:auto}
+.tide .send{height:37px;width:37px;padding:0;border-radius:50%;margin-left:4px}
+.tide .send svg{margin:1px 2px 0 0}
+.tide .send:disabled{background:var(--soft);color:var(--accent);opacity:.8}
+.tide .composer{padding-top:8px}
+.tide .write{background:var(--wash);border:1px solid var(--line);border-radius:15px}
+.tide .write:focus-within{background:var(--panel);border-color:var(--accent)}
+[data-theme=dark] .tide :is(.write,.searchbar):not(:focus-within){
+  border-color:var(--control-edge);
+  border-bottom-color:var(--control-border);
+}
+.tide .sheet{padding-bottom:13px}
+.tide .msg:not(.grouped){padding-top:10px}
+.tide .byline{position:relative;width:fit-content;font-size:12px;margin-bottom:5px}
+.tide .msg+.date-line{margin-top:20px}
+.tide .photo img,.folio .photo img,.relay .photo img{object-position:50% 69%}
+.welcome-dino{width:78px;transition:transform .24s cubic-bezier(.2,.8,.3,1.7)}
+.welcome-dino:hover{transform:translateY(-7px) rotate(4deg)}
+.tide .conversation-head>.fold{margin-left:-7px;margin-right:4px}
+@media(max-width:679px){
+  .chat-view.tide .thread .sheet{padding-inline:12px 8px}
+  .tide .msg{--portrait:28px;--gap:9px;--actions:55px;--measure:82%}
+  .tide .msg.own:not(.grouped){--actions:78px}
+  .chat-view.tide .msg .msg-tools{padding-inline:3px;gap:0}
+  .chat-view.tide .tide-receipt~.msg-tools{padding-right:24px}
+  .chat-view.tide .msg .msg-tools .tool{width:24px}
+  .tide .grouped .tide-info{left:calc(100% + 4px)}
+  .tide .grouped.own .tide-info{left:auto}
+}

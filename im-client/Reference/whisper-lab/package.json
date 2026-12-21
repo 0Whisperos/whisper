@@ -1,0 +1,26 @@
+{
+  "name": "whisper-design-lab",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --open /dev.html",
+    "build": "tsc --noEmit && vite build",
+    "test": "cd ../.. && npm test -- Reference/whisper-lab/src",
+    "check:ui": "node qa/check.mjs",
+    "check:advanced": "node qa/advanced.mjs",
+    "check:tide": "node qa/tide.mjs",
+    "check:theme": "node qa/tide-theme.mjs",
+    "check:avatars": "node qa/tide-avatars.mjs",
+    "check:offline": "node qa/offline.mjs",
+    "pack:offline": "node pack.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/manrope": "^5.2.6",
+    "@fontsource-variable/fraunces": "^5.2.6",
+    "lucide-react": "0.525.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.54.1"
+  }
+}

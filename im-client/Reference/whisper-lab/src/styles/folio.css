@@ -1,0 +1,59 @@
+.folio{--folio-measure:clamp(530px,59vw,755px)}
+.folio-rail{flex:none;width:86px;display:flex;align-items:center;flex-direction:column;background:var(--bg);padding:21px 0 19px;gap:10px;border-right:1px solid var(--line)}
+.ink-logo{font-size:23px;margin:0 0 6px}
+.ink-logo .mark{--logo-cut:var(--bg)}
+.folio-people{display:flex;flex-direction:column;gap:4px;overflow:auto;scrollbar-width:none;align-self:stretch;flex:1;padding:6px 0 12px}
+.folio-people button{display:flex;flex:none;flex-direction:column;align-items:center;gap:6px;position:relative;padding:7px 0;font-size:11px;color:var(--muted)}
+.folio-people button:hover,.folio-people button[aria-current=true]{color:var(--accent)}
+.folio-people button:hover .avatar{transform:translateY(-2px)}
+.folio-people button .avatar{transition:transform .17s}
+.folio-people button[aria-current=true] .avatar{outline:1.5px solid var(--accent);outline-offset:3px}
+.folio-people .dot{position:absolute;right:-3px;top:-1px;background:var(--accent);width:11px;height:11px;border:2px solid var(--bg);border-radius:50%}
+.folio-people .dot.muted{background:var(--hint)}
+.folio-self{margin-top:4px}
+.folio .conversation-head{align-self:center;max-width:calc(var(--folio-measure) - 40px);width:calc(100% - 60px);padding:0;height:86px;gap:20px}
+.folio[data-fold=true] .folio-rail{display:none}
+.folio .reading{container-type:inline-size}
+.page-index{display:none}
+@container(min-width:880px){
+  .page-index{display:flex;flex-direction:column;position:absolute;right:clamp(32px,5cqw,85px);top:50%;transform:translateY(-50%);align-items:end}
+  .page-index button{display:flex;align-items:center;justify-content:end;gap:12px;padding:9px 0;font-size:12px;color:var(--muted)}
+  .page-index button:after{content:"";display:block;width:12px;height:1px;background:var(--line);transition:width .23s}
+  .page-index button:hover,.page-index button[aria-current=true]{color:var(--accent)}
+  .page-index button[aria-current=true]:after{width:24px;background:var(--accent)}
+}
+.folio .conversation:has(.page-index) .sheet{transition:max-width .22s}
+.folio[data-fold=true] .byline-avatar{display:none}
+.folio[data-fold=true] .bubble{font-size:17px;line-height:1.9}
+.folio[data-fold=true] .byline{margin-bottom:6px}
+.folio .identity b{font:600 23px/1.4 var(--serif);letter-spacing:.03em}
+.folio .identity>span:last-child{flex-direction:row;align-items:center;gap:18px}
+.folio .identity small{font-size:12px}
+.folio .online{background:var(--accent);width:5px;height:5px}
+.folio .head-tools{gap:15px}
+.folio .sheet{max-width:var(--folio-measure);padding:0 20px 20px}
+.folio .date-line{width:100%;font-size:12px;gap:20px;padding:19px 0;color:var(--accent)}
+.folio .date-line:before,.folio .date-line:after{content:"";height:1px;background:var(--line);flex:1}
+.folio .msg{gap:16px;padding:13px 0}
+.folio .grouped{padding-top:0;margin-top:-5px}
+.folio .byline-avatar{width:38px}
+.folio .byline{align-items:baseline;gap:13px;margin-bottom:5px}
+.folio .byline b{font:600 16px/1.4 var(--serif);color:var(--ink);letter-spacing:.035em}
+.folio .own .byline b{color:var(--accent)}
+.folio .stamp{font-size:11px;font-weight:500}
+.folio .bubble{font-size:15.5px;line-height:1.85;letter-spacing:.025em}
+.folio .photo{width:clamp(220px,min(35vw,40vh),390px);border-radius:2px}
+.folio .photo img{aspect-ratio:1.95}
+.folio .msg-main{max-width:min(83%,560px)}
+.folio .quotation{margin:7px 0;font-family:var(--serif);font-size:14px;letter-spacing:.03em;padding:3px 11px;border-color:var(--accent);flex-direction:row;align-items:center;gap:10px}
+.folio .quotation b{display:none}
+.folio .grouped .stamp,.relay .grouped .stamp{display:none}
+.folio .composer{width:100%;max-width:var(--folio-measure);align-self:center;padding:3px 20px 21px}
+.folio .write{background:none;border-radius:0;border:0;border-top:1px solid var(--line)}
+.folio .write:focus-within{border-top-color:var(--accent)}
+.folio .input-row{gap:10px;padding:14px 0 0}
+.folio .input-row textarea{order:-1;padding-left:2px;font-size:15px}
+.folio .send{padding:0 16px;border-radius:5px}
+.folio .send:disabled{background:var(--wash);color:var(--muted)}
+@media(min-width:1500px){.folio .bubble{font-size:16px}.folio .msg{padding-bottom:16px}}
+@media(max-height:760px){.folio .conversation-head{height:70px}.folio .msg{padding:9px 0}.folio .msg.grouped{padding-top:0}.folio .byline{margin-bottom:2px}.folio .composer{padding-bottom:15px}}

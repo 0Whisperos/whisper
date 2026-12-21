@@ -1,0 +1,52 @@
+@media(max-width:930px){
+ .dir-title{height:64px;padding-left:17px;padding-right:12px;font-size:19px}
+ .directory{width:min(var(--list-w),33vw)}
+ .dir-search{padding:0 12px 6px}.filters{padding:0 16px;gap:18px}
+ .room-row{padding:10px 9px;gap:9px}.room-list{padding-left:6px;padding-right:6px}
+ .room-row>.avatar{width:36px!important;height:36px!important}
+ .room-top strong{font-size:13px}.room-bottom{font-size:12px}
+ .account{padding:0 12px;gap:1px}
+ .head-tools{gap:3px}.conversation-head{height:64px;padding:0 18px;gap:9px}
+ .tide .sheet,.relay .sheet{padding-left:18px;padding-right:14px}
+ .tide .composer{padding:6px 15px 15px}.folio .sheet,.folio .composer{padding-left:30px;padding-right:30px}
+ .msg-main{max-width:78%}.relay .msg-main,.folio .msg-main{max-width:80%}
+ .msg-tools{left:auto;right:0;bottom:100%;background:var(--paper);box-shadow:var(--shade);border-radius:6px}
+ .tide .own .msg-tools{right:auto;left:0}.tide .msg-tools{left:auto;right:0}
+ .folio .photo{max-width:100%}
+}
+@media(max-width:679px){
+ .chat-view .workspace>.directory,.splitter,.folio-rail,.hide-small,.relay-brand,.relay-bar>.tool:last-child,.relay-search{display:none}
+ .chat-view .mobile-only{display:flex;align-items:center;justify-content:center}
+ .chat-view .conversation-head{height:58px;gap:6px;padding:0 10px 0 7px;margin:0;width:100%;max-width:none}
+ .chat-view .conversation-head .tool{width:31px;height:31px}
+ .chat-view .head-tools{gap:1px}
+ .chat-view .identity{gap:8px}
+ .chat-view .identity b{font-size:14px;white-space:nowrap;max-width:40vw;display:block;text-overflow:ellipsis;letter-spacing:normal}
+ .chat-view .identity b svg{display:none}
+ .chat-view .identity>.avatar{width:31px!important;height:31px!important}
+ .chat-view .identity small{font-size:11px}
+ .chat-view .sheet{padding:6px 13px 12px 15px}
+ .chat-view .msg{gap:9px}.chat-view .bubble{font-size:14px}
+ .chat-view .msg-main,.chat-view.tide .msg-main{max-width:82%}
+ .chat-view .byline-avatar{width:28px}
+ .chat-view .byline-avatar .avatar{width:28px!important;height:28px!important}
+ .chat-view .byline b{font-size:13px}
+ .chat-view .composer{padding:3px 11px 11px}
+ .chat-view .input-row{min-height:48px;gap:3px;padding:6px}
+ .chat-view .input-row textarea{font-size:14px;padding-left:3px}
+ .chat-view .send{height:32px}
+ .tide .send{width:32px}.folio .send{padding:0 10px}
+ .folio .send svg{display:none}
+ .folio .identity>span:last-child{gap:1px;align-items:flex-start;flex-direction:column}
+ .folio .identity b{font-size:17px}
+ .folio .input-row{padding:10px 0 0}
+ .relay .input-row{display:flex;padding:7px;gap:5px}.relay .send{width:33px;padding:0}.relay .send span{display:none}
+ .relay .relay-bar{padding:0 7px;height:43px;gap:2px}
+ .relay .tabs{flex:1}
+ .relay .tab{height:35px;padding:0 4px 0 10px;gap:3px}
+ .relay .tab [role=tab]{font-size:12px;gap:5px;padding:0}
+ .relay .directory .dir-search{display:block;padding-bottom:10px}
+ .relay .tab [role=tab] .avatar{width:17px!important;height:17px!important}
+ .chat-view .return-tools{right:13px}
+}
+@media(max-width:370px){.chat-view .identity>.avatar{display:none}.chat-view .identity b{max-width:38vw}.chat-view .stamp{font-size:10px}.chat-view .input-row .tool{width:28px}}
