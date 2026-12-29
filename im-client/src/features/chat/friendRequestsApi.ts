@@ -1,5 +1,6 @@
 import type { FriendRequestDirection, FriendRequestPageDto, FriendRequestUserDto } from "./types";
-import { ChatApiError } from "./api";
+import { ChatApiError, isChatApiErrorCode, type ChatApiErrorCode } from "./api";
+import { parsePeerAuthorization } from "./peerAvatarApi";
 
 export async function searchUserByAccount(apiBaseUrl: string, accessToken: string, account: string): Promise<FriendRequestUserDto | null> {
   const response = await request(`${joinApiPath(apiBaseUrl)}/v1/users/by-account/${encodeURIComponent(account)}`, accessToken);
@@ -9,10 +10,13 @@ export async function searchUserByAccount(apiBaseUrl: string, accessToken: strin
   if (!response.ok) {
     throw new ChatApiError(await readErrorCode(response));
   }
-  const profile = parseUser(await readJson(response));
+  const data = await readJson(response);
+  const profile = parseUser(data);
   if (!profile) {
     throw new ChatApiError("internal_error");
   }
+  const auth = isRecord(data) && parsePeerAuthorization(data.avatar_download_authorization);
+  if (auth && auth.objectKey === profile.avatarObjectKey) profile.avatarDownloadAuthorization = auth;
   return profile;
 }
 
@@ -38,7 +42,10 @@ export async function createFriendRequest(apiBaseUrl: string, accessToken: strin
     method: "POST",
     body: JSON.stringify({ account, verification_message: verificationMessage }),
   });
-  if (!response.ok) throw new ChatApiError(response.status === 409 ? "friend_request_pending" : await readErrorCode(response));
+  if (!response.ok) {
+    // Older servers returned a bare 409 for a duplicate pending application.
+    throw new ChatApiError(await readErrorCode(response, response.status === 409 ? "friend_request_pending" : "internal_error"));
+  }
 }
 
 export async function respondToFriendRequest(
@@ -70,18 +77,16 @@ async function readJson(response: Response): Promise<unknown> {
   try { return await response.json(); } catch { throw new ChatApiError("internal_error"); }
 }
 
-async function readErrorCode(response: Response): Promise<"invalid_token" | "token_expired" | "user_not_found" | "conversation_not_found" | "not_conversation_member" | "invalid_pagination" | "internal_error" | "network_error" | "friend_request_pending"> {
+async function readErrorCode(response: Response, fallback: ChatApiErrorCode = "internal_error"): Promise<ChatApiErrorCode> {
   try {
     const body: unknown = await response.json();
     if (typeof body === "object" && body !== null && "error_code" in body && typeof body.error_code === "string") {
       const code = body.error_code;
-      if (code === "request_pending" || code === "friend_request_pending") return "friend_request_pending";
-      if (["invalid_token", "token_expired", "user_not_found", "conversation_not_found", "not_conversation_member", "invalid_pagination", "internal_error", "network_error"].includes(code)) {
-        return code as "invalid_token" | "token_expired" | "user_not_found" | "conversation_not_found" | "not_conversation_member" | "invalid_pagination" | "internal_error" | "network_error";
-      }
+      if (code === "request_pending") return "friend_request_pending";
+      if (isChatApiErrorCode(code)) return code;
     }
   } catch { /* use the stable fallback below */ }
-  return "internal_error";
+  return fallback;
 }
 
 function parseUser(value: unknown): FriendRequestUserDto | null {

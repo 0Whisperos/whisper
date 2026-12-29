@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, type KeyboardEvent } from "react";
 import type { ForwardTarget } from "../forwardTargets";
 import { Avatar } from "./ui";
+import { PeerAvatar } from "./PeerAvatar";
 import "./forwardMessage.css";
 
 interface ForwardMessageDialogProps {
@@ -68,7 +69,7 @@ export function ForwardMessageDialog({ targets, selectedConversationId, phase, e
             aria-label={target.disabledReason ? `${target.name}，${target.disabledReason}` : target.name}
             disabled={!choosing || Boolean(target.disabledReason)} checked={target.conversationId !== null && selectedConversationId === target.conversationId}
             onChange={() => { if (target.conversationId !== null) onSelectTarget(target.conversationId); }} />
-          <Avatar avatar={target.avatar} tone={target.tone} />
+          {target.profile ? <PeerAvatar profile={target.profile}/> : <Avatar avatar={target.avatar} tone={target.tone} />}
           <span>{target.name}{target.disabledReason ? <small>{target.disabledReason}</small> : null}</span>
         </label>)}
         {targets.length === 0 ? <p>暂无可转发的好友或会话</p> : null}

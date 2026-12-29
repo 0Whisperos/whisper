@@ -38,3 +38,9 @@ type ConversationMemberCursor struct {
 func (ConversationMemberCursor) TableName() string {
 	return "conversation_member_cursors"
 }
+
+// ConversationUnreadCount is a read-only query projection, not a stored counter.
+type ConversationUnreadCount struct {
+	ConversationID uint64
+	UnreadCount    uint64
+}

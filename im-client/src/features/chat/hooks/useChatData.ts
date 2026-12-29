@@ -1,22 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type SetStateAction } from "react";
 
 import { ChatApiError, loadConversationMessages, loadCurrentUser, loadFriends } from "../api";
-import type {
-  AvatarTone,
-  ChatConversation,
-  ChatData,
-  ChatFriendDto,
-  ChatMessage,
-  ChatMessageDto,
-  ChatProfile,
-  ChatSessionItem,
-} from "../types";
+import type { ChatData } from "../types";
 import type { AuthSession } from "../../login/types";
-import { mergeOfficialMessage, toAcceptedTimelineMessage } from "./messageTimeline";
-import { replyTargetToDto } from "../messageReply";
+import { toAcceptedTimelineMessage } from "./messageTimeline";
+import { buildChatData, reconcileSessions, toSelfProfile } from "./chatDirectory";
+import { mergeHistoryPage } from "./mergeHistoryPage";
 import { rememberDataRecalls, type RecallStates, type MessageRecallStatus } from "../messageRecall";
-
-const AVATAR_TONES: AvatarTone[] = ["blue", "teal", "gold", "orange", "purple", "rose", "green", "gray"];
 
 export function useChatData(apiBaseUrl: string, session: AuthSession) {
   const owner = `${apiBaseUrl.replace(/\/+$/, "")}:${session.userId}`;
@@ -24,6 +14,8 @@ export function useChatData(apiBaseUrl: string, session: AuthSession) {
   // Effects run after commit: hide another owner's snapshot during this render already.
   const isCurrentOwner = snapshot.owner === owner;
   const data = isCurrentOwner ? snapshot.data : null;
+  const latestData = useRef(data);
+  latestData.current = data;
   const recalls = useRef<{ owner: string; states: RecallStates }>({ owner, states: {} });
   if (recalls.current.owner !== owner) recalls.current = { owner, states: {} };
   const setData = useCallback((action: SetStateAction<ChatData | null>) => {
@@ -52,12 +44,14 @@ export function useChatData(apiBaseUrl: string, session: AuthSession) {
   const historyAvailabilityRef = useRef(new Map<number, boolean>());
   const historyErrorKindsRef = useRef(new Map<number, "initial" | "older">());
   const generationRef = useRef(0);
+  const friendsRevision = useRef(0);
 
   const loadInitialData = useCallback(async () => {
     const generation = generationRef.current + 1;
     generationRef.current = generation;
     setIsLoading(true);
     setError(null);
+    const previousSessions = latestData.current?.sessions;
     setData(null);
     loadedConversationIdsRef.current.clear();
     loadingPromisesRef.current.clear();
@@ -75,7 +69,9 @@ export function useChatData(apiBaseUrl: string, session: AuthSession) {
       if (generation !== generationRef.current) {
         return;
       }
-      setData(buildChatData(me, friends));
+      const next = buildChatData(me, friends);
+      if (previousSessions) next.sessions = reconcileSessions(previousSessions, next.sessions);
+      setData(next);
     } catch (caught) {
       if (generation !== generationRef.current) {
         return;
@@ -93,12 +89,14 @@ export function useChatData(apiBaseUrl: string, session: AuthSession) {
   }, [loadInitialData]);
 
   const loadHistory = useCallback(async (conversationId: number): Promise<number | null> => {
-    if (!data || loadedConversationIdsRef.current.has(conversationId)) {
+    if (!latestData.current?.conversations[conversationId] || loadedConversationIdsRef.current.has(conversationId)) {
       return null;
     }
     const existingRequest = loadingPromisesRef.current.get(conversationId);
     if (existingRequest) {
-      return existingRequest;
+      // The caller that started the load owns the single delivery acknowledgement.
+      await existingRequest;
+      return null;
     }
 
     const request = (async () => {
@@ -115,7 +113,7 @@ export function useChatData(apiBaseUrl: string, session: AuthSession) {
           return null;
         }
         const pages = [page];
-        const savedDeliveredSeq = Math.max(page.deliveredSeq, data.conversations[conversationId]?.deliveredSeq ?? 0);
+        const savedDeliveredSeq = Math.max(page.deliveredSeq, latestData.current?.conversations[conversationId]?.deliveredSeq ?? 0);
         let deliveredSeq = savedDeliveredSeq;
         let expectedSeq = deliveredSeq + 1;
         while (expectedSeq <= page.lastSeq) {
@@ -143,7 +141,13 @@ export function useChatData(apiBaseUrl: string, session: AuthSession) {
             break;
           }
         }
-        const incomingMessages = pages.flatMap((currentPage) => currentPage.messages.map(toChatMessage));
+        // Frames can arrive after the HTTP snapshot was taken. Only extend the
+        // acknowledgement across a contiguous run, never over a missing sequence.
+        const live = latestData.current?.conversations[conversationId];
+        if (!live) return null;
+        const sequences = new Set(live.messages.map(message => message.conversationSeq));
+        while (sequences.has(deliveredSeq + 1)) deliveredSeq++;
+        const incomingMessages = pages.flatMap((currentPage) => currentPage.messages.map(toAcceptedTimelineMessage));
         const oldestSequence = page.nextBeforeSeq ?? page.messages[0]?.conversationSeq ?? null;
         historyCursorsRef.current.set(conversationId, oldestSequence);
         historyAvailabilityRef.current.set(conversationId, page.hasMore && oldestSequence !== null);
@@ -152,34 +156,7 @@ export function useChatData(apiBaseUrl: string, session: AuthSession) {
           ...current,
           [conversationId]: page.hasMore && oldestSequence !== null,
         }));
-        setData((current) => {
-          if (!current?.conversations[conversationId]) {
-            return current;
-          }
-          const merged = mergeConversationMessages(current, conversationId, incomingMessages);
-          return {
-            ...merged,
-            conversations: {
-              ...merged.conversations,
-              [conversationId]: {
-                ...merged.conversations[conversationId],
-                lastSeq: Math.max(merged.conversations[conversationId].lastSeq ?? 0, page.lastSeq),
-                deliveredSeq: Math.max(merged.conversations[conversationId].deliveredSeq ?? 0, page.deliveredSeq),
-                readSeq: Math.max(merged.conversations[conversationId].readSeq ?? 0, page.readSeq),
-                peerDeliveredSeq: Math.max(merged.conversations[conversationId].peerDeliveredSeq ?? 0, page.peerDeliveredSeq),
-                peerReadSeq: Math.max(merged.conversations[conversationId].peerReadSeq ?? 0, page.peerReadSeq),
-                messages: merged.conversations[conversationId].messages.map((message) => ({
-                  ...message,
-                  receipt: message.senderUserId === merged.self.userId && message.conversationSeq !== null
-                    ? message.conversationSeq <= Math.max(merged.conversations[conversationId].peerReadSeq ?? 0, page.peerReadSeq)
-                      ? "已读"
-                      : message.conversationSeq <= Math.max(merged.conversations[conversationId].peerDeliveredSeq ?? 0, page.peerDeliveredSeq) ? "已送达" : undefined
-                    : undefined,
-                })),
-              },
-            },
-          };
-        });
+        setData(current => mergeHistoryPage(current, conversationId, page, incomingMessages));
         loadedConversationIdsRef.current.add(conversationId);
         return deliveredSeq > savedDeliveredSeq ? deliveredSeq : null;
       } catch (caught) {
@@ -201,7 +178,7 @@ export function useChatData(apiBaseUrl: string, session: AuthSession) {
     })();
     loadingPromisesRef.current.set(conversationId, request);
     return request;
-  }, [apiBaseUrl, data, session.accessToken]);
+  }, [apiBaseUrl, session.accessToken, setData]);
 
   const loadOlderHistory = useCallback(async (conversationId: number): Promise<number | null> => {
     if (!data || !loadedConversationIdsRef.current.has(conversationId)
@@ -235,42 +212,14 @@ export function useChatData(apiBaseUrl: string, session: AuthSession) {
         if (requestGeneration !== generationRef.current) {
           return null;
         }
-        const incomingMessages = page.messages.map(toChatMessage);
+        const incomingMessages = page.messages.map(toAcceptedTimelineMessage);
         const nextBeforeSeq = page.nextBeforeSeq ?? page.messages[0]?.conversationSeq ?? null;
         const hasMore = page.hasMore && nextBeforeSeq !== null && nextBeforeSeq < beforeSeq;
         historyCursorsRef.current.set(conversationId, nextBeforeSeq);
         historyAvailabilityRef.current.set(conversationId, hasMore);
         historyErrorKindsRef.current.delete(conversationId);
         setHistoryAvailability((current) => ({ ...current, [conversationId]: hasMore }));
-        setData((current) => {
-          if (!current?.conversations[conversationId]) {
-            return current;
-          }
-          const merged = mergeConversationMessages(current, conversationId, incomingMessages);
-          const conversation = merged.conversations[conversationId];
-          return {
-            ...merged,
-            conversations: {
-              ...merged.conversations,
-              [conversationId]: {
-                ...conversation,
-                lastSeq: Math.max(conversation.lastSeq ?? 0, page.lastSeq),
-                deliveredSeq: Math.max(conversation.deliveredSeq ?? 0, page.deliveredSeq),
-                readSeq: Math.max(conversation.readSeq ?? 0, page.readSeq),
-                peerDeliveredSeq: Math.max(conversation.peerDeliveredSeq ?? 0, page.peerDeliveredSeq),
-                peerReadSeq: Math.max(conversation.peerReadSeq ?? 0, page.peerReadSeq),
-                messages: conversation.messages.map((message) => ({
-                  ...message,
-                  receipt: message.senderUserId === merged.self.userId && message.conversationSeq !== null
-                    ? message.conversationSeq <= Math.max(conversation.peerReadSeq ?? 0, page.peerReadSeq)
-                      ? "已读"
-                      : message.conversationSeq <= Math.max(conversation.peerDeliveredSeq ?? 0, page.peerDeliveredSeq) ? "已送达" : undefined
-                    : undefined,
-                })),
-              },
-            },
-          };
-        });
+        setData(current => mergeHistoryPage(current, conversationId, page, incomingMessages));
       } catch (caught) {
         if (requestGeneration !== generationRef.current) {
           return null;
@@ -316,10 +265,12 @@ export function useChatData(apiBaseUrl: string, session: AuthSession) {
   }, [setData]);
 
   const refreshFriends = useCallback(async () => {
+    const generation = generationRef.current;
+    const revision = ++friendsRevision.current;
     try {
       const friends = await loadFriends(apiBaseUrl, session.accessToken);
       setData((current) => {
-        if (!current) return current;
+        if (!current || generation !== generationRef.current || revision !== friendsRevision.current) return current;
         const refreshed = buildChatData({
           userId: current.self.userId,
           account: current.self.account,
@@ -341,16 +292,13 @@ export function useChatData(apiBaseUrl: string, session: AuthSession) {
             };
           }
         }
-        const sessions = refreshed.sessions.map((sessionItem) => {
-          const previous = current.sessions.find((item) => item.conversationId === sessionItem.conversationId);
-          return previous ? { ...sessionItem, ...previous, name: sessionItem.name, avatar: sessionItem.avatar, tone: sessionItem.tone } : sessionItem;
-        });
-        return { ...refreshed, conversations, sessions };
+        const sessions = reconcileSessions(current.sessions, refreshed.sessions);
+        return { ...current, contacts: refreshed.contacts, contactSections: refreshed.contactSections, conversations, sessions };
       });
     } catch {
       // The next request refresh can recover; keep the current contacts available.
     }
-  }, [apiBaseUrl, session.accessToken]);
+  }, [apiBaseUrl, session.accessToken, setData]);
 
   return {
     data,
@@ -369,153 +317,4 @@ export function useChatData(apiBaseUrl: string, session: AuthSession) {
     hasLoadedHistory: (conversationId: number) => isCurrentOwner && loadedConversationIdsRef.current.has(conversationId),
     hasMoreHistory: (conversationId: number) => historyAvailability[conversationId] ?? false,
   };
-}
-
-function buildChatData(me: {
-  userId: number;
-  account: string;
-  nickname: string;
-  signature: string;
-  avatarObjectKey: string | null;
-}, friends: ChatFriendDto[]): ChatData {
-  const self = toSelfProfile(me);
-  const contacts = friends.map((friend, index) => toContact(friend, index));
-  const sessions: ChatSessionItem[] = [];
-  const conversations: Record<number, ChatConversation> = {};
-
-  for (const contact of contacts) {
-    if (contact.conversationId === undefined) {
-      continue;
-    }
-    const profile: ChatProfile = {
-      userId: contact.userId,
-      name: contact.name,
-      avatar: contact.avatar,
-      tone: contact.tone,
-      signature: contact.signature,
-      avatarObjectKey: contact.avatarObjectKey,
-    };
-    sessions.push({
-      id: `conversation-${contact.conversationId}`,
-      conversationId: contact.conversationId,
-      name: contact.name,
-      avatar: contact.avatar,
-      tone: contact.tone,
-      type: "direct",
-      preview: "暂无消息",
-      time: "",
-    });
-    conversations[contact.conversationId] = {
-      conversationId: contact.conversationId,
-      type: "direct",
-      name: contact.name,
-      avatar: contact.avatar,
-      tone: contact.tone,
-      status: "状态未知",
-      participants: { [profile.userId]: profile },
-      messages: [],
-      lastSeq: 0,
-      deliveredSeq: 0,
-      readSeq: 0,
-      peerDeliveredSeq: 0,
-      peerReadSeq: 0,
-    };
-  }
-
-  return {
-    self,
-    sessions,
-    conversations,
-    contacts,
-    contactSections: [{ id: "friends", label: "好友" }],
-  };
-}
-
-function toSelfProfile(profile: { userId: number; account: string; nickname: string; signature: string; avatarObjectKey: string | null }) {
-  const name = displayName(profile.nickname, profile.account);
-  return {
-    userId: profile.userId,
-    name,
-    avatar: avatarLetter(name),
-    tone: toneForUser(profile.userId),
-    account: profile.account,
-    signature: profile.signature,
-    avatarObjectKey: profile.avatarObjectKey,
-  };
-}
-
-function toContact(friend: ChatFriendDto, index: number) {
-  const name = displayName(friend.nickname, friend.account);
-  return {
-    id: `user-${friend.userId}`,
-    userId: friend.userId,
-    name,
-    avatar: avatarLetter(name),
-    tone: AVATAR_TONES[index % AVATAR_TONES.length],
-    account: friend.account,
-    region: "未提供",
-    status: "状态未知",
-    conversationId: friend.conversationId ?? undefined,
-    section: "friends",
-    signature: friend.signature,
-    avatarObjectKey: friend.avatarObjectKey,
-  };
-}
-
-function toChatMessage(message: ChatMessageDto): ChatMessage {
-  return toAcceptedTimelineMessage(message);
-}
-
-function mergeConversationMessages(data: ChatData, conversationId: number, incoming: ChatMessage[]): ChatData {
-  if (!data.conversations[conversationId]) {
-    return data;
-  }
-  const messagesByID = new Map<string, ChatMessage>();
-  incoming.forEach((message) => {
-    if (message.messageId !== null) {
-      messagesByID.set(message.messageId, message);
-    }
-  });
-  return [...messagesByID.values()].reduce((current, message) => {
-    if (message.messageId === null || message.conversationSeq === null || message.createdAt === null) {
-      return current;
-    }
-    return mergeOfficialMessage(current, {
-      message_id: message.messageId,
-      conversation_id: message.conversationId,
-      conversation_seq: message.conversationSeq,
-      sender_user_id: message.senderUserId,
-      client_message_id: message.clientMessageId,
-      message_type: message.messageType,
-      content: message.content,
-      recalled_at: message.recalledAt,
-      reply_to_message_id: message.replyToMessageId,
-      reply_to: replyTargetToDto(message.replyTo),
-      created_at: message.createdAt,
-    });
-  }, data);
-}
-
-function displayName(nickname: string, account: string): string {
-  return nickname.trim() || account;
-}
-
-function avatarLetter(name: string): string {
-  return Array.from(name.trim())[0] ?? "?";
-}
-
-function toneForUser(userId: number): AvatarTone {
-  return AVATAR_TONES[userId % AVATAR_TONES.length];
-}
-
-function formatMessageTime(value: string): string {
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-  return new Intl.DateTimeFormat("zh-CN", { hour: "2-digit", minute: "2-digit" }).format(date);
-}
-
-function formatShortTime(value: string): string {
-  return formatMessageTime(value);
 }

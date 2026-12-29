@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { ChatApiError } from "../api";
 import { loadFriendRequests } from "../friendRequestsApi";
@@ -19,8 +19,23 @@ export function useFriendRequests(apiBaseUrl: string, accessToken: string, authe
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<ChatApiError | null>(null);
   const generationRef = useRef(0);
+  const scope = useRef({ apiBaseUrl, accessToken });
+  const current = scope.current.apiBaseUrl === apiBaseUrl && scope.current.accessToken === accessToken;
+
+  useLayoutEffect(() => {
+    if (scope.current.apiBaseUrl !== apiBaseUrl || scope.current.accessToken !== accessToken) {
+      scope.current = { apiBaseUrl, accessToken };
+      setIncoming(emptyDirection);
+      setOutgoing(emptyDirection);
+      setPendingCount(0);
+      setLoading(false);
+      setError(null);
+    }
+    return () => { generationRef.current++; };
+  }, [accessToken, apiBaseUrl]);
 
   const refresh = useCallback(async () => {
+    if (scope.current.apiBaseUrl !== apiBaseUrl || scope.current.accessToken !== accessToken) return;
     const generation = generationRef.current + 1;
     generationRef.current = generation;
     setLoading(true);
@@ -46,12 +61,15 @@ export function useFriendRequests(apiBaseUrl: string, accessToken: string, authe
   }, [authenticated, refresh]);
 
   const loadMore = useCallback(async (direction: FriendRequestDirection) => {
+    if (scope.current.apiBaseUrl !== apiBaseUrl || scope.current.accessToken !== accessToken) return;
     const current = direction === "incoming" ? incoming : outgoing;
     if (!current.hasMore || !current.cursor) return;
+    const generation = ++generationRef.current;
     setLoading(true);
     setError(null);
     try {
       const page = await loadFriendRequests(apiBaseUrl, accessToken, direction, current.cursor);
+      if (generation !== generationRef.current) return;
       const update = (state: DirectionState): DirectionState => ({
         requests: [...state.requests, ...page.requests.filter((next) => !state.requests.some((prior) => prior.requestId === next.requestId))],
         cursor: page.nextCursor,
@@ -62,9 +80,13 @@ export function useFriendRequests(apiBaseUrl: string, accessToken: string, authe
         setPendingCount(page.pendingCount);
       } else setOutgoing(update);
     } catch (caught) {
-      setError(caught instanceof ChatApiError ? caught : new ChatApiError("internal_error"));
-    } finally { setLoading(false); }
+      if (generation === generationRef.current) setError(caught instanceof ChatApiError ? caught : new ChatApiError("internal_error"));
+    } finally { if (generation === generationRef.current) setLoading(false); }
   }, [accessToken, apiBaseUrl, incoming, outgoing]);
 
-  return { incoming: incoming.requests, outgoing: outgoing.requests, incomingHasMore: incoming.hasMore, outgoingHasMore: outgoing.hasMore, pendingCount, loading, error, refresh, loadMore };
+  return {
+    incoming: current ? incoming.requests : [], outgoing: current ? outgoing.requests : [],
+    incomingHasMore: current && incoming.hasMore, outgoingHasMore: current && outgoing.hasMore,
+    pendingCount: current ? pendingCount : 0, loading: current && loading, error: current ? error : null, refresh, loadMore,
+  };
 }

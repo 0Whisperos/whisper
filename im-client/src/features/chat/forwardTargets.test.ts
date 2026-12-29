@@ -3,6 +3,20 @@ import { buildForwardTargets } from "./forwardTargets";
 import { chatMockData } from "./mockData";
 
 describe("forward targets", () => {
+  it("keeps the same avatar identity for contacts and for conversations without directory entries", () => {
+    // 测试目标：转发列表复用联系人和会话头像，缺少头像时仍可选择目标。
+    // 构造方法：给一个好友设置头像，再从好友列表移除此人并保留会话参与者。
+    // 输入数据：会话 10002，联系人头像 avatars/current，移除联系人后的会话参与者。
+    // 预期行为：优先使用当前好友资料，无好友项时复用对应聊天对象的资料。
+    const data = structuredClone(chatMockData);
+    const contact = data.contacts.find(person => person.conversationId === 10002)!;
+    contact.avatarObjectKey = "avatars/current";
+    const target = () => buildForwardTargets(data).find(item => item.conversationId === 10002);
+    expect(target()?.profile).toBe(contact);
+    data.contacts = data.contacts.filter(person => person !== contact);
+    expect(target()?.profile).toBe(Object.values(data.conversations[10002].participants)[0]);
+  });
+
   it("merges contacts and direct conversations by conversation id and permits the original conversation", () => {
     // 测试目标：验证好友和已有会话按会话 ID 去重，原会话仍可作为目标。
     // 构造方法：克隆正式 mock，将一个好友复制到同一会话后生成目标。

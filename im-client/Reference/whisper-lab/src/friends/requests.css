@@ -1,0 +1,32 @@
+.fr-requests {display:flex;flex-direction:column;flex:1;min-height:0}
+.fr-tabs,.fr-records {width:100%;max-width:728px;padding-inline:clamp(20px,5cqw,45px);margin-inline:auto}
+.fr-tabs {display:flex;align-items:center;gap:28px;height:65px;flex:none}
+.fr-tabs button {position:relative;height:100%;color:var(--muted);font-size:14px}
+.fr-tabs button[aria-pressed=true] {color:var(--accent);font-weight:650}
+.fr-tabs button[aria-pressed=true]::after {content:"";position:absolute;inset:auto 0 0;height:2px;background:currentColor}
+.fr-tabs label {display:flex;gap:6px;align-items:center;color:var(--muted);font-size:12px;cursor:pointer;margin-left:auto;user-select:none}
+.fr-tabs input {display:grid;place-items:center;appearance:none;margin:0;width:14px;height:14px;border:1px solid var(--hint);border-radius:3px;cursor:pointer}
+.fr-tabs input:checked {color:var(--on-accent);background:var(--accent);border-color:var(--accent)}
+.fr-tabs input:checked::after {content:"";width:6px;height:3px;border:solid currentColor;border-width:0 0 1.5px 1.5px;transform:translateY(-1px) rotate(-45deg)}
+.fr-tabs input:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.fr-records {overflow:auto;min-height:0;animation:fade-in .18s ease;overscroll-behavior:contain}
+.fr-request {display:flex;align-items:flex-start;gap:15px;padding:24px 0;border-block-start:1px solid var(--line)}
+.fr-request-info {min-width:0;flex:1}
+.fr-request-info>div {display:flex;align-items:baseline;gap:9px}
+.fr-request-info b {font-size:15px;font-weight:630}
+.fr-request-info small,.fr-request-info time,.fr-response span {font-size:12px;color:var(--hint)}
+.fr-request-info p {font-size:13px;line-height:1.7;margin:6px 0;color:var(--muted);overflow-wrap:anywhere;white-space:pre-wrap}
+.fr-response {display:flex;gap:8px;align-items:center;align-self:center;flex:none}
+.fr-response .fr-button {height:32px;padding:0 15px}
+.fr-records .fr-more {margin:10px auto 25px;display:flex;padding:9px 14px}
+@container (max-width:520px) {
+  .fr-request {display:grid;grid-template-columns:38px 1fr;gap:10px 12px;padding:17px 0}
+  .fr-request .avatar {width:38px!important;height:38px!important}
+  .fr-response {grid-column:2}
+  .fr-tabs {gap:16px;height:56px}
+  .fr-tabs button {font-size:13px}
+}
+@container (max-width:350px) {
+  .fr-tabs,.fr-records {padding-inline:14px}
+  .fr-tabs {gap:12px}
+}

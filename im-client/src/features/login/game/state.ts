@@ -10,15 +10,13 @@ import {
   jump,
   pauseGame,
   resetGame,
-  resetGroundDots,
   resetObstacles,
   restartGame,
   setDuck,
   startGame,
   stepGame,
 } from "./physics";
-import { drawGame } from "./render";
-import type { GameController, GameModel, GameSnapshot, ObstaclePatch, ThemeName } from "./types";
+import type { GameController, GameModel, GameSnapshot, ObstaclePatch } from "./types";
 
 export function createInitialModel(): GameModel {
   return {
@@ -32,7 +30,6 @@ export function createInitialModel(): GameModel {
     groundLine: 0,
     runTimer: 0,
     statusLabel: "Ready",
-    theme: "day",
     dino: {
       x: 74,
       y: 0,
@@ -46,11 +43,6 @@ export function createInitialModel(): GameModel {
       speedDrop: false,
     },
     obstacles: [],
-    clouds: [
-      { x: 160, y: 56, width: 46 },
-      { x: 430, y: 36, width: 46 },
-    ],
-    groundDots: [],
   };
 }
 
@@ -70,7 +62,6 @@ export function createGameController(): GameController {
       }
       if (model.obstacles.length === 0) {
         resetObstacles(model);
-        resetGroundDots(model);
       }
     },
     snapshot(): GameSnapshot {
@@ -81,7 +72,6 @@ export function createGameController(): GameController {
         speed: model.currentSpeed,
         width: model.width,
         height: model.height,
-        theme: model.theme,
         dino: {
           ...model.dino,
           rect: activeDinoRect(model),
@@ -96,11 +86,6 @@ export function createGameController(): GameController {
     },
     step(deltaMs: number) {
       stepGame(model, deltaMs);
-    },
-    draw(ctx?: CanvasRenderingContext2D | null) {
-      if (ctx && model.width > 0 && model.height > 0) {
-        drawGame(ctx, model);
-      }
     },
     start() {
       startGame(model);
@@ -117,10 +102,6 @@ export function createGameController(): GameController {
     restart() {
       restartGame(model);
     },
-    toggleTheme(): ThemeName {
-      model.theme = model.theme === "night" ? "day" : "night";
-      return model.theme;
-    },
     setObstacle(index: number, patch: ObstaclePatch) {
       applyObstaclePatch(model, index, patch);
     },
@@ -129,6 +110,5 @@ export function createGameController(): GameController {
   resetGame(model);
   model.state = "ready";
   model.statusLabel = "Ready";
-  model.theme = "day";
   return controller;
 }

@@ -24,11 +24,12 @@ function saveTheme(mode: ThemeMode): void {
   }
 }
 
-export function useThemeMode() {
+export function useThemeMode(enabled = true) {
   const [themeMode, setThemeModeState] = useState<ThemeMode>(() => readSavedTheme());
   const [systemDark, setSystemDark] = useState(() => window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false);
 
   useEffect(() => {
+    if (!enabled) return;
     const media = window.matchMedia?.("(prefers-color-scheme: dark)");
     if (!media) {
       return undefined;
@@ -36,7 +37,7 @@ export function useThemeMode() {
     const handleChange = (event: MediaQueryListEvent) => setSystemDark(event.matches);
     media.addEventListener("change", handleChange);
     return () => media.removeEventListener("change", handleChange);
-  }, []);
+  }, [enabled]);
 
   const setThemeMode = useCallback((mode: ThemeMode) => {
     setThemeModeState(mode);

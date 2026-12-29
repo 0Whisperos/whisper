@@ -8,6 +8,7 @@ import { AttachmentResourceCache } from "../features/chat/attachmentResourceCach
 import { useChatData } from "../features/chat/hooks/useChatData";
 import type { ChatScrollPositions } from "../features/chat/hooks/useChatMessageScroll";
 import { useChatMessaging } from "../features/chat/hooks/useChatMessaging";
+import { useUnreadCounts } from "../features/chat/hooks/useUnreadCounts";
 import { useMessageRecall } from "../features/chat/hooks/useMessageRecall";
 import { useRecallStatusSync, type RecallTarget } from "../features/chat/hooks/useRecallStatusSync";
 import { saveCurrentProfile } from "../features/chat/profileApi";
@@ -32,9 +33,9 @@ export function AuthenticatedPage({ apiBaseUrl, session, refreshSession, isLoggi
   const owner = `${apiBaseUrl.replace(/\/+$/, "")}:${session.userId}`;
   const currentOwnerRef = useRef(owner);
   currentOwnerRef.current = owner;
-  const scrollHistoryRef = useRef<{ owner: string; positions: ChatScrollPositions } | null>(null);
+  const scrollHistoryRef = useRef<{ owner: string; positions: ChatScrollPositions; selectedId: number } | null>(null);
   if (scrollHistoryRef.current?.owner !== owner) {
-    scrollHistoryRef.current = { owner, positions: new Map() };
+    scrollHistoryRef.current = { owner, positions: new Map(), selectedId: 0 };
   }
   const chatData = useChatData(apiBaseUrl, session);
   const avatarResourceCacheRef = useRef<AvatarResourceCache | null>(null);
@@ -119,7 +120,10 @@ export function AuthenticatedPage({ apiBaseUrl, session, refreshSession, isLoggi
   const recallSync = useRecallStatusSync({ apiBaseUrl, userId: session.userId, accessToken: session.accessToken,
     connectionId: chatConnection.state.status === "authenticated" ? chatConnection.state.connectionId : null,
     data: chatData.data, draftTargets: draftRecallTargets, mergeRecalls: chatData.mergeRecalls });
+  const refreshUnread = useUnreadCounts(apiBaseUrl, session.accessToken, chatData.data,
+    chatConnection.state.status === "authenticated" ? chatConnection.state.connectionId : null, chatData.updateData);
   serverFrameHandlerRef.current = (frame) => {
+    refreshUnread(frame);
     if (recall.handleFrame(frame)) return;
     if (frame.type === "friend_request_updated") {
       void friendRequests.refresh();
@@ -185,6 +189,11 @@ export function AuthenticatedPage({ apiBaseUrl, session, refreshSession, isLoggi
 
   return (
     <AuthenticatedShell
+      key={owner}
+      initialConversationId={scrollHistoryRef.current.selectedId}
+      onConversationChange={(id) => {
+        if (scrollHistoryRef.current?.owner === owner) scrollHistoryRef.current.selectedId = id;
+      }}
       data={chatData.data}
       connectionLabel={describeChatConnection(chatConnection.state)}
       canSendMessages={canSendMessages && !isLoggingOut}
@@ -207,7 +216,12 @@ export function AuthenticatedPage({ apiBaseUrl, session, refreshSession, isLoggi
       scrollPositions={scrollHistoryRef.current.positions}
       onDeliveredAck={sendDeliveredAck}
       onReadAck={messaging.markReadThrough}
-      retryConversationHistory={(conversationId) => { void chatData.retryHistory(conversationId); recallSync.retry(); }}
+      retryConversationHistory={(conversationId) => {
+        void chatData.retryHistory(conversationId).then(seq => {
+          if (seq != null && currentOwnerRef.current === owner) sendDeliveredAck(conversationId, seq);
+        });
+        recallSync.retry();
+      }}
       loadingConversationId={chatData.loadingConversationId}
       getConversationHistoryError={chatData.historyError}
       friendRequests={friendRequests}

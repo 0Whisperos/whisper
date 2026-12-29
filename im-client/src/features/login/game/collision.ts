@@ -1,5 +1,5 @@
 import {
-  CACTUS_COLLISION_BOXES,
+  CONE_COLLISION_BOXES,
   DINO_COLLISION_BOXES,
   DINO_DUCK_HEIGHT,
   DINO_DUCK_WIDTH,
@@ -73,7 +73,7 @@ export function obstacleCollisionBoxes(model: GameModel, obstacle: Obstacle): Re
       x: rect.x + index * config.width,
       y: rect.y,
     };
-    CACTUS_COLLISION_BOXES[obstacle.type].forEach((box) => {
+    CONE_COLLISION_BOXES[obstacle.type].forEach((box) => {
       boxes.push(translateBox(origin, box));
     });
   }
@@ -84,9 +84,9 @@ export function obstacleCollisionBoxes(model: GameModel, obstacle: Obstacle): Re
 export function checkCollisions(model: GameModel): void {
   const dinoBoxes = activeDinoCollisionBoxes(model);
   const hit = model.obstacles.some((obstacle) => {
-    const cactusBoxes = obstacleCollisionBoxes(model, obstacle);
+    const coneBoxes = obstacleCollisionBoxes(model, obstacle);
     return dinoBoxes.some((dinoBox) =>
-      cactusBoxes.some((cactusBox) => intersects(dinoBox, cactusBox)),
+      coneBoxes.some((cactusBox) => intersects(dinoBox, cactusBox)),
     );
   });
 

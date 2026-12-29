@@ -90,7 +90,10 @@ function deferred<T>() {
 }
 
 async function openForward(rich = false) {
-  if (rich) await screen.findAllByRole("img", { name: "聊天图片" });
+  if (rich) {
+    await userEvent.click(within(screen.getByRole("region", { name: "会话" })).getByRole("button", { name: /来源好友/ }));
+    await screen.findAllByRole("img", { name: "聊天图片" });
+  }
   fireEvent.contextMenu(within(screen.getByLabelText("消息列表")).getByText(rich ? "图前" : "原正文 尾行"));
   await userEvent.click(screen.getByRole("menuitem", { name: "转发" }));
   const dialog = screen.getByRole("dialog");
@@ -132,9 +135,9 @@ describe("forwarding through the authenticated shell and real messaging", () => 
     // 输入数据：带首尾空格与换行的原正文，目标草稿“目标草稿”、来源草稿“来源草稿”。
     // 预期行为：新 client ID 仅发送原正文，不带回复；来源视图与回复状态不变，切回目标仍有原草稿。
     const user = userEvent.setup(); render(<Harness />);
-    await user.click(screen.getByRole("button", { name: /目标好友 目标空会话/ }));
+    await user.click(screen.getByRole("button", { name: /目标好友/ }));
     await user.type(screen.getByRole("textbox", { name: "输入消息" }), "目标草稿");
-    await user.click(screen.getByRole("button", { name: /来源好友 来源预览/ }));
+    await user.click(screen.getByRole("button", { name: /来源好友/ }));
     await user.type(screen.getByRole("textbox", { name: "输入消息" }), "来源草稿");
     fireEvent.contextMenu(screen.getByText("原正文 尾行"));
     await user.click(screen.getByRole("menuitem", { name: "回复" }));
@@ -153,7 +156,7 @@ describe("forwarding through the authenticated shell and real messaging", () => 
 
   it("retries a submitted forwarding failure with the original client and attachment IDs", async () => {
     // 测试目标：验证消息提交失败后的对话框重试复用幂等标识，不重新复制附件。
-    // 构造方法：完成两张图片准备与上传，令真实消息层的首次发送抛出异常，再点击重试。
+    // 构造方法：打开来源好友会话，完成两张图片准备与上传，令真实消息层的首次发送抛出异常，再点击重试。
     // 输入数据：新 client ID new-client-1、新附件 target-a 和 target-b，首次传输失败。
     // 预期行为：两次发送参数完全相同；源授权、目标上传授权与确认均只执行一批，未确认前不显示成功。
     sentRich.mockImplementationOnce(() => { throw new Error("offline"); });
@@ -172,7 +175,7 @@ describe("forwarding through the authenticated shell and real messaging", () => 
 
   it("reauthorizes cached source images, uploads exact bytes and sends all blocks only after complete confirmation", async () => {
     // 测试目标：验证展示缓存命中仍重新授权，源图原字节完整上传后才发送保序正文。
-    // 构造方法：使用命中所有图片的桌面缓存，乱序返回源授权与上传确认，并延迟确认结果。
+    // 构造方法：打开来源好友会话，使用命中所有图片的桌面缓存，乱序返回源授权与上传确认，并延迟确认结果。
     // 输入数据：两张三字节 PNG 和 text/image/text/image/text blocks，目标附件 target-a、target-b。
     // 预期行为：全量源授权与下载；确认前无消息；确认后使用新附件保序发送，不携带引用或 previewUrl。
     const confirmation = deferred<Array<{ attachment_id: string; status: string }>>();
@@ -194,7 +197,7 @@ describe("forwarding through the authenticated shell and real messaging", () => 
 
   it.each(["cancel", "owner change", "target removed"] as const)("prevents late sends after %s during image authorization", async (reason) => {
     // 测试目标：验证取消、切换账号或目标失效后，旧异步不得上传或发送。
-    // 构造方法：真实界面开始图文转发后阻塞源授权，执行当前表项的生命周期操作，再返回旧授权。
+    // 构造方法：打开来源好友会话并发起图文转发，阻塞源授权，执行当前表项的生命周期操作，再返回旧授权。
     // 输入数据：源会话两张图片、目标会话 43；切换到账号 99 或删除目标会话。
     // 预期行为：取消/换账号关闭弹窗，目标失效显示失败；均不下载、不上传、不发送，保留来源正文。
     const authorization = deferred<unknown[]>(); attachmentMocks.download.mockReturnValueOnce(authorization.promise);

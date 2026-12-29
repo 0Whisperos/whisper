@@ -1,0 +1,39 @@
+.auth-session-panel {display:flex;flex-direction:column;background:var(--panel);border-right:1px solid var(--line)}
+.auth-session-head {height:73px;flex:none;padding:0 14px 0 19px;display:flex;align-items:center;justify-content:space-between;font-size:19px}
+.auth-session-head button,.auth-icon-button,.chat-fold,.row-actions button {
+  display:inline-grid;place-items:center;flex:none;width:33px;height:33px;color:var(--muted);border-radius:7px;
+}
+.auth-session-head button {color:var(--ink)}
+:is(.auth-session-head button,.auth-icon-button,.chat-fold,.row-actions button):hover:not(:disabled) {background:var(--hover);color:var(--ink)}
+.auth-search-field {flex:none;display:flex;height:37px;align-items:center;gap:8px;background:var(--wash);color:var(--muted);margin:0 15px;padding:0 10px 0 12px;border-radius:8px;border:1px solid transparent}
+.auth-shell[data-auth-theme=dark] :is(.auth-search-field,.auth-composer):not(:focus-within) {border-color:var(--control-edge);border-bottom-color:var(--control-border)}
+.auth-search-field:focus-within {border-color:var(--accent);background:var(--panel)}
+.auth-search-field input {flex:1;width:0;color:var(--ink);outline:0;font-size:13px}
+.auth-search-field kbd {font:11px var(--sans)}
+.session-tabs {display:flex;align-items:center;gap:20px;padding:0 19px;min-height:54px;color:var(--muted)}
+.session-tabs button {position:relative;font-size:13px;min-height:36px}
+.session-tabs button:last-child:has(svg) {margin-left:auto;padding:0 3px}
+.session-tabs button[aria-pressed=true] {color:var(--accent);font-weight:700}
+.session-tabs button[aria-pressed=true]::after {content:"";position:absolute;bottom:-1px;left:0;right:0;background:var(--accent);height:2px}
+.session-tabs span {margin-left:5px}
+.auth-session-list {flex:1;overflow:auto;overscroll-behavior:contain;padding:0 8px 12px;scrollbar-gutter:stable}
+.auth-session-row {display:flex;width:100%;min-width:0;height:65px;align-items:center;padding:0 10px;gap:11px;border-radius:7px;text-align:left}
+.auth-session-row:hover {background:var(--hover)}
+.auth-session-row[aria-current=true] {background:var(--soft)}
+.auth-session-row .auth-person-avatar {width:43px;height:43px;font-size:17px}
+.auth-session-copy,.auth-session-meta {display:flex;flex-direction:column;gap:4px}
+.auth-session-copy {min-width:0;flex:1}
+.auth-session-copy :is(strong,small) {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.auth-session-copy strong {font-weight:650}
+.auth-session-copy strong svg {display:inline-block;vertical-align:middle;margin-left:5px;color:var(--muted)}
+.auth-session-copy small {font-size:12.5px;color:var(--muted)}
+.auth-session-meta {align-items:end;color:var(--hint);font-size:11px;gap:7px;font-variant-numeric:tabular-nums}
+.auth-session-meta b {display:grid;place-items:center;min-width:18px;line-height:18px;padding:0 5px;background:var(--accent);color:var(--on-accent);border-radius:10px}
+.session-flags {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.auth-session-empty-state {padding:40px 8px;text-align:center;font-size:13px;color:var(--muted)}
+.auth-session-empty-state button {color:var(--accent);margin-top:10px}
+@media(max-width:679px) {
+  .auth-session-panel {border-right:0}
+  .auth-session-head {height:56px}
+  .session-tabs {min-height:46px}
+}

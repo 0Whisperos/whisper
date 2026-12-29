@@ -1,145 +1,85 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
+import { DINO_HEIGHT, DINO_WIDTH, FPS, FRAME_MS } from "./constants";
 import { createGameController } from "./state";
-import type { GameController } from "./types";
 
-declare global {
-  interface Window {
-    __whisperLoginPreviewGame?: Pick<
-      GameController,
-      "snapshot" | "step" | "start" | "jump" | "restart" | "toggleTheme" | "setObstacle"
-    > & {
-      duck: GameController["duck"];
-    };
-  }
+// The simulation lives in track coordinates. Scaling the artwork with the
+// window must not move an obstacle closer to the player or change the score.
+function newTrack() {
+  const controller = createGameController();
+  controller.resize(640, 360);
+  return controller;
 }
 
-function isTestMode(): boolean {
-  return new URLSearchParams(window.location.search).has("test");
-}
-
-function updateRootTheme(theme: string): void {
-  document.documentElement.dataset.theme = theme;
-}
+const GAME_RATE = 0.65;
 
 export function useDinoGame() {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const controller = useMemo(() => createGameController(), []);
-  const [, forceRender] = useState(0);
+  const [controller] = useState(newTrack);
+  const [{ snapshot, voyage }, redraw] = useState(() => ({ snapshot: controller.snapshot(), voyage: 0 }));
+  const [best, setBest] = useState(0);
+  const distance = useRef(0);
 
-  const render = useCallback(() => {
-    const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
-    controller.draw(ctx);
-    forceRender((value) => value + 1);
+  const paint = useCallback(() => {
+    const next = controller.snapshot();
+    redraw({ snapshot: next, voyage: distance.current });
+    if (next.state === "crashed") setBest(previous => Math.max(previous, Math.floor(next.score)));
   }, [controller]);
 
-  const resizeCanvas = useCallback(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) {
-      return;
-    }
-
-    const ratio = window.devicePixelRatio || 1;
-    const rect = canvas.getBoundingClientRect();
-    canvas.width = Math.max(1, Math.floor(rect.width * ratio));
-    canvas.height = Math.max(1, Math.floor(rect.height * ratio));
-    const ctx = canvas.getContext("2d");
-    ctx?.setTransform(ratio, 0, 0, ratio, 0, 0);
-    controller.resize(rect.width, rect.height, ratio);
-    render();
-  }, [controller, render]);
-
-  const start = useCallback(() => {
-    controller.start();
-    render();
-  }, [controller, render]);
-
   const pause = useCallback(() => {
+    if (controller.model.state !== "running") return;
     controller.pause();
-    render();
-  }, [controller, render]);
-
-  const jump = useCallback(() => {
-    controller.jump();
-    render();
-  }, [controller, render]);
-
-  const duck = useCallback((isDucking: boolean) => {
-    controller.duck(isDucking);
-    render();
-  }, [controller, render]);
-
-  const toggleTheme = useCallback(() => {
-    const theme = controller.toggleTheme();
-    updateRootTheme(theme);
-    render();
-    return theme;
-  }, [controller, render]);
+    paint();
+  }, [controller, paint]);
 
   useEffect(() => {
-    updateRootTheme("day");
-    resizeCanvas();
-
-    const testMode = isTestMode();
-    let animationFrame = 0;
-    const frame = (now: number) => {
-      if (!testMode && controller.model.state === "running") {
-        controller.step(now - controller.model.lastTime);
-        controller.model.lastTime = now;
-        render();
-      } else {
-        controller.draw(canvasRef.current?.getContext("2d"));
-      }
-      animationFrame = requestAnimationFrame(frame);
-    };
-
-    animationFrame = requestAnimationFrame(frame);
-    const themeTimer = testMode ? 0 : window.setInterval(toggleTheme, 8000);
-    window.addEventListener("resize", resizeCanvas);
+    const onVisibility = () => { if (document.hidden) pause(); };
     window.addEventListener("blur", pause);
-
-    if (testMode) {
-      window.__whisperLoginPreviewGame = {
-        snapshot: controller.snapshot,
-        step: (deltaMs: number) => {
-          controller.step(deltaMs);
-          render();
-        },
-        start,
-        jump,
-        duck,
-        restart: () => {
-          controller.restart();
-          render();
-        },
-        toggleTheme,
-        setObstacle: (index, patch) => {
-          controller.setObstacle(index, patch);
-          render();
-        },
-      };
-    }
-
+    document.addEventListener("visibilitychange", onVisibility);
     return () => {
-      cancelAnimationFrame(animationFrame);
-      if (themeTimer) {
-        window.clearInterval(themeTimer);
-      }
-      window.removeEventListener("resize", resizeCanvas);
       window.removeEventListener("blur", pause);
-      delete window.__whisperLoginPreviewGame;
+      document.removeEventListener("visibilitychange", onVisibility);
     };
-  }, [controller, duck, jump, pause, render, resizeCanvas, start, toggleTheme]);
+  }, [pause]);
+
+  useEffect(() => {
+    if (snapshot.state !== "running") return;
+    let frame = 0;
+    let last = performance.now();
+    let elapsed = 0;
+    const tick = (now: number) => {
+      if (controller.model.state !== "running") return;
+      // Fixed simulation steps keep jumping and collision detection consistent
+      // across high-refresh displays. Discard long stalls after a suspension.
+      elapsed += Math.min(100, Math.max(0, now - last)) * GAME_RATE;
+      last = now;
+      if (elapsed >= FRAME_MS) {
+        while (elapsed >= FRAME_MS && controller.model.state === "running") {
+          controller.step(FRAME_MS);
+          distance.current += controller.model.currentSpeed * FPS * FRAME_MS / 1000 / DINO_WIDTH;
+          elapsed -= FRAME_MS;
+        }
+        paint();
+      }
+      if (controller.model.state === "running") frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [controller, paint, snapshot.state]);
+
+  function advance() {
+    if (controller.model.state === "running") controller.jump();
+    else controller.start();
+    paint();
+  }
+
+  function duck(held: boolean) {
+    controller.duck(held);
+    paint();
+  }
 
   return {
-    canvasRef,
-    scoreLabel: String(Math.floor(controller.model.score)).padStart(5, "0"),
-    statusLabel: controller.model.statusLabel,
-    gameState: controller.model.state,
-    start,
-    pause,
-    jump,
-    duck,
+    snapshot, advance, duck, pause, best,
+    jump: (snapshot.dino.y - snapshot.dino.groundY) / DINO_HEIGHT,
+    voyage,
   };
 }

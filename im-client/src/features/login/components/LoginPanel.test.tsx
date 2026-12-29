@@ -121,6 +121,43 @@ describe("LoginPanel", () => {
     expect(await screen.findByText("保存的登录已失效，请重新输入账号密码。")).toBeInTheDocument();
   });
 
+  it("supports choosing a saved account and prevents concurrent password login", async () => {
+    // 测试目标：多账号切换时按用户 ID 登录，避免与密码登录并发。
+    // 构造方法：提供两个已保存账号，选中第二项并点击快捷登录，让回调保持等待。
+    // 输入数据：账号 00123456、00888888，对应 ID 1、2。
+    // 预期行为：只提交第二个用户 ID，同时禁用账号选择、表单登录和注册。
+    const user = userEvent.setup();
+    const onSavedUserLogin = vi.fn().mockReturnValue(new Promise(() => undefined));
+    renderLoginPanel({
+      savedUsers: [{ userId: 1, account: "00123456" }, { userId: 2, account: "00888888" }],
+      onSavedUserLogin,
+    });
+    const picker = screen.getByRole("combobox", { name: "选择已保存账号" });
+    await user.selectOptions(picker, "2");
+    await user.click(screen.getByRole("button", { name: "00888888" }));
+    expect(onSavedUserLogin).toHaveBeenCalledExactlyOnceWith(2);
+    expect(picker).toBeDisabled();
+    expect(screen.getByRole("button", { name: "登录" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "注册" })).toBeDisabled();
+  });
+
+  it("keeps the password while toggling its visibility", async () => {
+    // 测试目标：密码显隐不改变输入内容或触发登录。
+    // 构造方法：填入密码，依次点按显示与隐藏。
+    // 输入数据：秘密字符串 abc123。
+    // 预期行为：切换为明文再回到密码类型，值保留且登录回调未调用。
+    const user = userEvent.setup();
+    const onPasswordLogin = vi.fn();
+    renderLoginPanel({ onPasswordLogin });
+    const password = screen.getByLabelText("密码");
+    await user.type(password, "abc123");
+    await user.click(screen.getByRole("button", { name: "显示密码" }));
+    expect(password).toHaveAttribute("type", "text");
+    await user.click(screen.getByRole("button", { name: "隐藏密码" }));
+    expect(password).toHaveAttribute("type", "password");
+    expect(password).toHaveValue("abc123");
+    expect(onPasswordLogin).not.toHaveBeenCalled();
+  });
 });
 
 function renderLoginPanel(overrides: Partial<Parameters<typeof LoginPanel>[0]> = {}) {

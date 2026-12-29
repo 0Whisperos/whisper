@@ -1,0 +1,76 @@
+@font-face {
+  font-family: Manrope;
+  src: url("@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+.tide-app {
+  --sans: Manrope,"PingFang SC","Microsoft YaHei UI","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;
+  --mono: "Cascadia Mono",Consolas,monospace;
+  --bg:#f4f7f7; --panel:#fff; --ink:#192c32; --muted:#4e666b; --hint:#5b7076;
+  --line:#dfe8e8; --accent:#096d71; --soft:#e0f1ef; --on-accent:white;
+  --wash:#f0f5f5; --under:#edf3f3; --other:#eff3f4; --mine:#d7f2ed; --mine-text:#153935;
+  --paper:#fff; --hover:#e9f0f1; --danger:#b53633;
+  --shade:0 8px 32px #132b351a,0 1px 4px #132b3510; --veil:#0f1f3140;
+  --control-border:#aabfc0;
+  width:100%; height:100%; overflow:hidden; background:var(--bg); color:var(--ink);
+  color-scheme:light; font:14px/1.5 var(--sans); font-synthesis:weight; -webkit-font-smoothing:antialiased;
+}
+.tide-app[data-theme=dark] {
+  color-scheme:dark;
+  --bg:#18191c; --paper:#191a1d; --under:#1c1d21; --panel:#212327; --wash:#2b2d32;
+  --ink:#e4e6ea; --muted:#b1b6c0; --hint:#a2a9b4; --line:#383b41;
+  --control-edge:#42454c; --control-border:#767c88;
+  --hover:#2d3036; --soft:#303d4b; --accent:#72ced1; --on-accent:#11262b;
+  --other:#303238; --mine:#30485f; --mine-text:#edf3fa; --quote-text:#ced9e4;
+  --danger:#ff9492; --shade:0 12px 32px #0004,0 1px 4px #0002; --veil:#08090c80;
+}
+.auth-shell {
+  --surface-panel:var(--wash); --surface-raised:var(--panel); --conversation-surface:var(--panel);
+  --chat-surface:var(--paper); --auth-text:var(--ink); --auth-muted:var(--muted);
+  --border-soft:var(--line); --border-strong:var(--line); --region-divider:var(--line);
+  --list-hover:var(--hover); --list-active:var(--soft); --brand:var(--accent); --focus:var(--accent);
+  --bubble-other:var(--other); --auth-radius:11px;
+}
+:where(.tide-app) :where(button,input,textarea) {
+  font:inherit; color:inherit; border:0; background:none; min-width:0; padding:0;
+}
+:where(.tide-app) button {
+  cursor:pointer;
+  transition:color .14s,background-color .14s,box-shadow .14s,transform .16s;
+}
+.tide-app button:disabled {cursor:default}
+:where(.tide-app) :where(button,a,[tabindex="0"]):focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+:where(.tide-app) :where(input,textarea)::placeholder {color:var(--hint)}
+:where(.tide-app) :where(svg,img) {display:block;flex:none}
+:where(.tide-app) .lucide {stroke-width:1.8}
+:where(.tide-app) :where(h1,h2,h3,p,figure) {margin:0}
+.tide-app ::selection {background:color-mix(in srgb,var(--accent) 24%,transparent)}
+.tide-app * {scrollbar-width:thin; scrollbar-color:color-mix(in srgb,var(--muted) 26%,transparent) transparent}
+.whisper-brand {display:inline-flex;align-items:center;gap:.38em;letter-spacing:-.04em;font:800 1em/1 Manrope,sans-serif}
+.whisper-brand svg {color:var(--accent)}
+.auth-person-avatar {
+  position:relative;display:inline-grid;place-items:center;flex:none;width:38px;height:38px;
+  border-radius:6px; color:var(--avatar-ink,#245d7f);
+  background:color-mix(in srgb,var(--avatar-ink,#245d7f) 14%,var(--panel));
+  font-size:15px; font-weight:650; user-select:none; vertical-align:middle;
+}
+.auth-person-avatar.teal {--avatar-ink:#126d71}
+.auth-person-avatar.rose {--avatar-ink:#a3405a}
+.auth-person-avatar.purple {--avatar-ink:#775399}
+.auth-person-avatar.gold {--avatar-ink:#8c6522}
+.auth-person-avatar.green {--avatar-ink:#357348}
+.auth-person-avatar.orange {--avatar-ink:#99532f}
+.auth-person-avatar.gray {--avatar-ink:#566172}
+[data-auth-theme=dark] .auth-person-avatar {
+  background:color-mix(in srgb,var(--avatar-ink,#245d7f) 45%,var(--panel));
+  color:color-mix(in srgb,var(--avatar-ink,#245d7f) 28%,white);
+}
+.auth-person-avatar::after {position:absolute;inset:0;border-radius:inherit;border:1px solid #1423340c;content:"";pointer-events:none}
+@keyframes tide-in {from {opacity:0; transform:translateY(4px)}}
+@media (prefers-reduced-motion:reduce) {
+  .tide-app *, .tide-app *::before, .tide-app *::after {
+    animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important;
+  }
+}

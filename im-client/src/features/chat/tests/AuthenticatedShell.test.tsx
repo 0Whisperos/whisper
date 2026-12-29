@@ -66,7 +66,9 @@ function renderShell(options: RenderShellOptions = {}) {
       />
     );
   }
-  return render(<ShellHarness />);
+  const view = render(<ShellHarness />);
+  fireEvent.click(screen.getByRole("button", { name: /林晓 晚饭回家吃吗/ }));
+  return view;
 }
 
 function renderShellWithData(data: ChatData) {
@@ -132,11 +134,11 @@ describe("AuthenticatedShell", () => {
     // 测试目标：验证没有好友和会话时显示会话空态，并移除聊天标题、消息和编辑区。
     // 构造方法：用空 sessions、conversations、contacts 渲染已登录工作台。
     // 输入数据：当前用户资料保留，好友、会话和会话数据均为空。
-    // 预期行为：会话列表显示“暂时没有新消息”，右侧只有空白区域，没有聊天面板或消息输入框。
+    // 预期行为：会话列表显示“暂时没有新消息”，右侧引导添加好友，没有聊天面板或消息输入框。
     renderShellWithData(noFriendsData());
 
     expect(screen.getByText("暂时没有新消息")).toBeInTheDocument();
-    expect(screen.getByLabelText("空白聊天区域")).toBeInTheDocument();
+    expect(screen.getByLabelText("空白聊天区域")).toHaveTextContent("添加好友，开启第一段对话");
     expect(screen.queryByRole("region", { name: "聊天详情" })).not.toBeInTheDocument();
     expect(screen.queryByLabelText("消息列表")).not.toBeInTheDocument();
     expect(screen.queryByLabelText("输入消息")).not.toBeInTheDocument();
@@ -144,25 +146,28 @@ describe("AuthenticatedShell", () => {
   });
 
   it("keeps contact shortcuts and shows the empty friend message instead of a fake profile", async () => {
-    // 测试目标：验证无好友时仅替换右侧联系人资料，保留左侧系统入口。
-    // 构造方法：用空联系人数据渲染工作台并切换到好友视图。
-    // 输入数据：联系人为空，好友页仍展示发现入口、通知入口和联系人空状态。
-    // 预期行为：资料区域中央显示“当前没有好友”，不显示头像、资料字段或发消息按钮。
+    // 测试目标：验证空通讯录保留添加好友、检索和申请入口，不展示虚构的好友资料。
+    // 构造方法：渲染空工作台，切换到好友视图，检查资料空态，再打开新的朋友。
+    // 输入数据：联系人、会话、收到与发出的申请均为空。
+    // 预期行为：好友列表提示暂无好友，资料区等待选择，申请页默认显示收到的申请。
     const user = userEvent.setup();
     renderShellWithData(noFriendsData());
-    await user.click(screen.getAllByRole("button", { name: "好友" })[0]);
+    await user.click(within(screen.getByRole("navigation", { name: "主导航" })).getByRole("button", { name: "好友" }));
 
-    expect(screen.getByText("当前没有好友")).toBeInTheDocument();
-    expect(screen.getByText("发现")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /朋友.*通过账号搜索/ })).toBeInTheDocument();
-    expect(screen.getByText("通知")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /新的朋友.*查看好友申请/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /群聊.*敬请期待/ })).toBeInTheDocument();
-    expect(screen.queryByText(/^备注：/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/^账号：/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/^地区：/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/^状态：/)).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "发消息" })).not.toBeInTheDocument();
+    const directory = within(screen.getByRole("navigation", { name: "好友列表" }));
+    expect(directory.getByText("当前没有好友")).toBeInTheDocument();
+    expect(directory.getByRole("searchbox", { name: "搜索好友" })).toBeInTheDocument();
+    expect(directory.getByRole("button", { name: "添加好友" })).toBeEnabled();
+    const profile = within(screen.getByRole("region", { name: "联系人资料" }));
+    expect(profile.getByText("选择好友查看资料")).toBeInTheDocument();
+    expect(profile.queryByText(/^(账号|个性签名)$/)).not.toBeInTheDocument();
+    expect(profile.queryByRole("button", { name: "发消息" })).not.toBeInTheDocument();
+
+    await user.click(directory.getByRole("button", { name: "新的朋友" }));
+    const requests = within(screen.getByRole("region", { name: "好友申请" }));
+    expect(requests.getByRole("button", { name: "收到的申请" })).toHaveAttribute("aria-pressed", "true");
+    expect(requests.getByRole("button", { name: "发出的申请" })).toHaveAttribute("aria-pressed", "false");
+    expect(requests.getByText("暂无收到的好友申请")).toBeInTheDocument();
   });
 
   it("keeps the no-friends message available in the narrow contacts view", async () => {
@@ -172,13 +177,13 @@ describe("AuthenticatedShell", () => {
     // 预期行为：工作台切换到 contacts 面板，页面显示“当前没有好友”。
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 320 });
     const user = userEvent.setup();
-    const { container } = renderShellWithData(noFriendsData());
-    const shell = container.querySelector(".auth-shell");
+    renderShellWithData(noFriendsData());
+    const shell = screen.getByRole("main");
 
-    await user.click(screen.getAllByRole("button", { name: "好友" })[0]);
+    await user.click(within(screen.getByRole("navigation", { name: "移动导航" })).getByRole("button", { name: "好友" }));
 
     expect(shell).toHaveAttribute("data-mobile-panel", "contacts");
-    expect(screen.getByText("当前没有好友")).toBeInTheDocument();
+    expect(within(screen.getByRole("navigation", { name: "好友列表" })).getByText("当前没有好友")).toBeInTheDocument();
   });
 
   it("switches conversations and renders representative mock session states", async () => {
@@ -201,19 +206,22 @@ describe("AuthenticatedShell", () => {
   });
 
   it("opens a contact profile and enters its conversation", async () => {
-    // 测试目标：验证通讯录可选择联系人，并通过资料页进入关联会话。
-    // 构造方法：渲染工作台，切到好友视图，选择周然联系人并点击发消息。
-    // 输入数据：联系人 zhouran，关联 conversationId=10005。
-    // 预期行为：资料页显示账号/地区/状态，点击发消息后打开周然聊天。
+    // 测试目标：验证选择好友只打开资料，用户点击发消息才进入关联会话。
+    // 构造方法：从未选择会话的工作台进入好友视图，再选择周然并检查资料和会话。
+    // 输入数据：联系人周然，账号 zhouran，关联会话 10005。
+    // 预期行为：资料显示真实账号和签名字段，点击发消息后才显示周然聊天记录。
     const user = userEvent.setup();
-    renderShell();
+    renderShellWithData(structuredClone(chatMockData));
 
-    await user.click(screen.getAllByRole("button", { name: "好友" })[0]);
-    await user.click(screen.getByRole("button", { name: /周然 手机在线/ }));
+    await user.click(within(screen.getByRole("navigation", { name: "主导航" })).getByRole("button", { name: "好友" }));
+    await user.click(within(screen.getByRole("navigation", { name: "好友列表" })).getByRole("button", { name: "周然" }));
 
-    expect(screen.getByText("账号：zhouran")).toBeInTheDocument();
-    expect(screen.getByText("地区：深圳")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "发消息" }));
+    const profile = within(screen.getByRole("region", { name: "联系人资料" }));
+    expect(profile.getByText("zhouran")).toBeInTheDocument();
+    expect(profile.getByText("个性签名")).toBeInTheDocument();
+    expect(profile.queryByText(/^(地区|状态|备注)/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("消息列表")).not.toBeInTheDocument();
+    await user.click(profile.getByRole("button", { name: "发消息" }));
 
     expect(screen.getByRole("heading", { level: 1, name: "周然" })).toBeInTheDocument();
     expect(screen.getByText("可以，我会准备好。")).toBeInTheDocument();
@@ -256,12 +264,12 @@ describe("AuthenticatedShell", () => {
     const list = screen.getByLabelText("消息列表");
     simulateMessageListLayout(list);
 
-    await user.click(screen.getByRole("button", { name: /周然 收到，明天同步/ }));
+    await user.click(screen.getByRole("button", { name: /周然.*收到，明天同步/ }));
     list.scrollTop = 85;
     fireEvent.scroll(list);
-    await user.click(screen.getByRole("button", { name: /林晓 晚饭回家吃吗/ }));
-    await user.click(screen.getAllByRole("button", { name: "好友" })[0]);
-    await user.click(screen.getByRole("button", { name: /周然 手机在线/ }));
+    await user.click(screen.getByRole("button", { name: /林晓.*晚饭回家吃吗/ }));
+    await user.click(within(screen.getByRole("navigation", { name: "主导航" })).getByRole("button", { name: "好友" }));
+    await user.click(within(screen.getByRole("navigation", { name: "好友列表" })).getByRole("button", { name: "周然" }));
     await user.click(screen.getByRole("button", { name: "发消息" }));
 
     expect(screen.getByRole("heading", { level: 1, name: "周然" })).toBeInTheDocument();
@@ -413,6 +421,7 @@ describe("AuthenticatedShell", () => {
       />,
     );
 
+    fireEvent.click(screen.getByRole("button", { name: /林晓 晚饭回家吃吗/ }));
     expect(screen.getByText("正在发送")).toBeInTheDocument();
     expect(screen.getByLabelText("发送中")).toBeInTheDocument();
   });
@@ -456,6 +465,7 @@ describe("AuthenticatedShell", () => {
       />,
     );
 
+    fireEvent.click(screen.getByRole("button", { name: /林晓 晚饭回家吃吗/ }));
     expect(screen.getByText("需要重试")).toBeInTheDocument();
     expect(screen.getByLabelText("发送失败")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "重试" }));
@@ -484,30 +494,31 @@ describe("AuthenticatedShell", () => {
     expect(screen.getByRole("button", { name: "发送消息" })).toBeEnabled();
   });
 
-  it("shows preview feedback for tools without filtering mock sessions", async () => {
-    // 测试目标：验证搜索和工具入口只更新当前可见反馈区，不改变 mock 会话数据。
-    // 构造方法：记录会话行数量，输入搜索文本并点击截图和设置入口。
-    // 输入数据：搜索文本“不存在的联系人”、截图工具和功能栏设置。
-    // 预期行为：会话数量不变，搜索/截图/设置分别显示仅作界面预览反馈。
+  it("filters sessions and gives a transient notice for unavailable actions", async () => {
+    // 测试目标：验证本地查找不修改会话，未实现的操作只显示提示。
+    // 构造方法：搜索不存在的名称、清空，再点击聊天记录搜索并检查置顶入口。
+    // 输入数据：关键词“不存在的联系人”、林晓会话、置顶聊天。
+    // 预期行为：先显示空结果，恢复全部后原会话仍选中，点击占位功能仅显示规定文案。
     const user = userEvent.setup();
     renderShell();
-    const sessionRegion = screen.getByRole("region", { name: "会话" });
-    const initialSessionRows = within(sessionRegion).getAllByRole("button").length;
-
-    await user.type(screen.getByLabelText("搜索会话"), "不存在的联系人");
-    expect(within(sessionRegion).getAllByRole("button")).toHaveLength(initialSessionRows);
-    expect(screen.getByText("搜索仅作界面预览")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "截图" }));
-    expect(screen.getByText("截图仅作界面预览")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "设置" }));
-    expect(screen.getByText("设置仅作界面预览")).toBeInTheDocument();
+    const input = screen.getByLabelText("搜索会话");
+    await user.type(input, "不存在的联系人");
+    expect(screen.getByText("没有找到匹配的会话")).toBeInTheDocument();
+    await user.clear(input);
+    const current = screen.getByRole("button", {name:/林晓 晚饭/});
+    await user.click(screen.getByRole("button", {name:"搜索聊天记录"}));
+    expect(screen.getByText("这个还未实现")).toBeInTheDocument();
+    fireEvent.contextMenu(current);
+    await user.click(screen.getByRole("menuitem", {name:"置顶聊天"}));
+    expect(screen.getByText("这个还未实现")).toBeInTheDocument();
+    expect(current).toHaveAttribute("aria-current", "true");
   });
 
-  it("renders compact group messages and receipts", async () => {
-    // 测试目标：验证群聊连续同一发送者只重复正文，不重复发送者名，并显示己方回执。
+  it("groups consecutive messages and limits personal receipts to direct chats", async () => {
+    // 测试目标：验证群聊连续同一发送者只重复正文，不重复发送者名，并隐藏群聊个人回执。
     // 构造方法：切换到产品讨论组，查询消息正文、发送者标签和回执。
     // 输入数据：产品讨论组中周然连续两条消息和己方已读消息。
-    // 预期行为：两条正文都存在，发送者“周然”只作为标签出现一次，己方消息显示已读。
+    // 预期行为：两条正文都存在，发送者“周然”只作为标签出现一次，群聊不显示已读，回到私聊显示已读。
     const user = userEvent.setup();
     renderShell();
 
@@ -518,6 +529,8 @@ describe("AuthenticatedShell", () => {
     expect(within(messageList).getByText(/版本说明已更新/)).toBeInTheDocument();
     expect(within(messageList).getByText("截图也放到共享文件夹了。")).toBeInTheDocument();
     expect(within(messageList).getAllByText("周然")).toHaveLength(1);
+    expect(screen.queryByLabelText("已读")).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /林晓 晚饭/ }));
     expect(screen.getByLabelText("已读")).toBeInTheDocument();
   });
 
@@ -558,12 +571,13 @@ describe("AuthenticatedShell", () => {
     await user.click(detailTrigger);
     expect(screen.getByRole("dialog", { name: "会话详情" })).toBeInTheDocument();
 
-    const contactsNav = screen.getAllByRole("button", { name: "好友" })[0];
+    const contactsNav = within(screen.getByRole("navigation", { name: "主导航" })).getByRole("button", { name: "好友" });
     contactsNav.focus();
     await user.keyboard("{Enter}");
 
     expect(screen.queryByRole("dialog", { name: "会话详情" })).not.toBeInTheDocument();
     expect(screen.getByRole("region", { name: "好友" })).toBeInTheDocument();
+    expect(screen.getByRole("navigation", { name: "好友列表" })).toBeInTheDocument();
     expect(screen.getAllByRole("main")).toHaveLength(1);
   });
 
@@ -574,18 +588,20 @@ describe("AuthenticatedShell", () => {
     // 预期行为：auth-shell 的 data-mobile-panel 按 sessions/chat/contacts/contact-detail/contacts 变化。
     Object.defineProperty(window, "innerWidth", { configurable: true, value: 320 });
     const user = userEvent.setup();
-    const { container } = renderShell();
-    const shell = container.querySelector(".auth-shell");
+    renderShellWithData(structuredClone(chatMockData));
+    const shell = screen.getByRole("main");
+    expect(screen.queryByLabelText("消息列表")).not.toBeInTheDocument();
 
     expect(shell).toHaveAttribute("data-mobile-panel", "sessions");
-    await user.click(screen.getByRole("button", { name: /周然 收到，明天同步/ }));
+    await user.click(screen.getByRole("button", { name: /周然.*收到，明天同步/ }));
     expect(shell).toHaveAttribute("data-mobile-panel", "chat");
     await user.click(screen.getByRole("button", { name: "返回会话" }));
     expect(shell).toHaveAttribute("data-mobile-panel", "sessions");
-    await user.click(screen.getAllByRole("button", { name: "好友" })[0]);
+    await user.click(within(screen.getByRole("navigation", { name: "移动导航" })).getByRole("button", { name: "好友" }));
     expect(shell).toHaveAttribute("data-mobile-panel", "contacts");
-    await user.click(screen.getByRole("button", { name: /许言 忙碌中/ }));
+    await user.click(within(screen.getByRole("navigation", { name: "好友列表" })).getByRole("button", { name: "许言" }));
     expect(shell).toHaveAttribute("data-mobile-panel", "contact-detail");
+    expect(screen.getByRole("region", { name: "联系人资料" })).toHaveTextContent("xuyan");
     await user.click(screen.getByRole("button", { name: "返回联系人" }));
     expect(shell).toHaveAttribute("data-mobile-panel", "contacts");
   });

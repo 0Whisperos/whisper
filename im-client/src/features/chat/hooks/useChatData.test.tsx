@@ -32,6 +32,19 @@ const session: AuthSession = {
   refreshTokenPersistence: "session_only",
 };
 
+function friend(conversationId: number, nickname: string, avatarObjectKey: string | null = null): ChatFriendDto {
+  return {
+    userId: 20000 + conversationId, account: String(10000000 + conversationId),
+    conversationId, nickname, avatarObjectKey, signature: "", friendshipState: "active",
+  };
+}
+
+function delayFriendList() {
+  let release!: (friends: ChatFriendDto[]) => void;
+  loadFriendsMock.mockReturnValueOnce(new Promise<ChatFriendDto[]>(resolve => { release = resolve; }));
+  return release;
+}
+
 function mockBootstrap(friends: ChatFriendDto[] = [{
   userId: 20002,
   account: "zhou ran",
@@ -121,6 +134,150 @@ describe("useChatData", () => {
 
     expect(result.current.data?.contacts[0]).toMatchObject({ name: "chenmo", conversationId: undefined });
     expect(result.current.data?.sessions).toEqual([]);
+  });
+
+  it.each([
+    { scenario: "renewed token", api: "https://api.test", userId: 20001, retain: true },
+    { scenario: "another account", api: "https://api.test", userId: 20099, retain: false },
+    { scenario: "another service", api: "https://other.test", userId: 20001, retain: false },
+  ])("isolates the last known session list on $scenario", async ({ api, userId, retain }) => {
+    // 测试目标：换令牌时保留同一账号的活动顺序、未读和本地预览，跨账号或服务时彻底隔离。
+    // 构造方法：将第二个会话移到首位并写入本地状态，再更换登录凭证，模拟服务返回原始顺序及新昵称。
+    // 输入数据：用户 20001 或 20099、两个服务地址、会话 42 和 43，43 原有 4 条未读与“今晚见”。
+    // 预期行为：仅原服务上原账号保留 43、42 和本地内容，其余场景无旧角标和预览，均展示更新后的资料。
+    mockBootstrap([friend(42, "周然"), friend(43, "小林")]);
+    const { result, rerender } = renderHook(
+      (props: { api: string; auth: AuthSession }) => useChatData(props.api, props.auth),
+      { initialProps: { api: "https://api.test", auth: session } },
+    );
+    await waitFor(() => expect(result.current.data?.sessions).toHaveLength(2));
+    act(() => result.current.updateData(current => current && {
+      ...current,
+      sessions: [{ ...current.sessions[1], unread: 4, preview: "今晚见", time: "19:00" }, current.sessions[0]],
+    }));
+    loadCurrentUserMock.mockResolvedValueOnce({ userId, account: "renewed", nickname: "新账户资料", signature: "", avatarObjectKey: null });
+    loadFriendsMock.mockResolvedValueOnce([friend(42, "周然"), friend(43, "林晓")]);
+    rerender({ api, auth: { ...session, userId, accessToken: "renewed" } });
+    await waitFor(() => expect(result.current.data?.self.name).toBe("新账户资料"));
+    const sessions = result.current.data!.sessions;
+    expect(sessions.map(row => row.conversationId)).toEqual(retain ? [43, 42] : [42, 43]);
+    const lin = sessions.find(row => row.conversationId === 43)!;
+    expect(lin.name).toBe("林晓");
+    expect(lin.unread).toBe(retain ? 4 : undefined);
+    expect(lin.preview).toBe(retain ? "今晚见" : "");
+    expect(lin.time).toBe(retain ? "19:00" : "");
+  });
+
+  describe("refreshFriends", () => {
+    it("updates profiles and membership while preserving local session state and activity order", async () => {
+      // 测试目标：好友刷新保留已有会话的活动顺序、未读、预览、发送状态与撤回索引，更新资料和成员。
+      // 构造方法：启动三个会话，模拟本地发送、未读和撤回；刷新时先返回新好友，再以不同顺序返回旧好友。
+      // 输入数据：42、43、44 中向 44 发送“本地消息”，设置 7 条未读，刷新返回 45、42 和改名换头像的 44。
+      // 预期行为：44、42 保持原相对顺序，45 追加，43 移除；44 同步新昵称与头像并保留本地数据。
+      mockBootstrap([friend(42, "周然"), friend(43, "林澈"), friend(44, "小陈", "avatars/old.png")]);
+      const { result } = renderHook(() => useChatData("http://api.test", session));
+      await waitFor(() => expect(result.current.data).not.toBeNull());
+      const recalledAt = "2026-12-21T04:05:06Z";
+      act(() => {
+        result.current.updateData(data => {
+          if (!data) return data;
+          const next = insertPendingTextMessage(data, {
+            conversationId: 44, senderUserId: session.userId, clientMessageId: "local-44",
+            text: "本地消息", clientSentAt: "2026-12-21T04:06:00Z",
+          });
+          return { ...next, sessions: next.sessions.map(row => row.conversationId === 44 ? { ...row, unread: 7 } : row) };
+        });
+        result.current.mergeRecalls(44, [{ message_id: "unloaded", recalled_at: recalledAt }]);
+      });
+      expect(result.current.data?.sessions.map(row => row.conversationId)).toEqual([44, 42, 43]);
+      const previous = result.current.data!.sessions[0];
+      loadFriendsMock.mockResolvedValueOnce([friend(45, "新朋友"), friend(42, "周然"), friend(44, "陈默", "avatars/new.png")]);
+      await act(async () => { await result.current.refreshFriends(); });
+
+      const data = result.current.data!;
+      expect(data.sessions.map(row => row.conversationId)).toEqual([44, 42, 45]);
+      expect(data.sessions[0]).toMatchObject({
+        name: "陈默", avatar: "陈", unread: 7, preview: "本地消息", time: previous.time,
+      });
+      const profile = { name: "陈默", avatar: "陈", avatarObjectKey: "avatars/new.png" };
+      expect(data.contacts.find(contact => contact.conversationId === 44)).toMatchObject(profile);
+      expect(data.conversations[44].participants[20044]).toMatchObject(profile);
+      expect(data.conversations[44]).toMatchObject({
+        name: "陈默", avatar: "陈", messages: [{ clientMessageId: "local-44", localStatus: "sending" }],
+      });
+      expect(data.recalledMessages?.[44]?.unloaded).toBe(recalledAt);
+      expect(data.contacts.some(contact => contact.conversationId === 43)).toBe(false);
+      expect(data.conversations[43]).toBeUndefined();
+      expect(data.conversations[45].messages).toEqual([]);
+    });
+
+    it.each([20001, 20099])("discards late refreshes from an old token after bootstrapping user %i", async userId => {
+      // 测试目标：验证令牌续期和切换账号后，旧凭据的迟到好友结果不会覆盖新数据。
+      // 构造方法：挂起旧好友刷新，替换令牌及当前用户，等待新资料完成加载，再放行旧请求。
+      // 输入数据：旧用户 20001、新用户 20001 或 20099，新旧响应共用会话 42，但好友资料、附加会话不同。
+      // 预期行为：保留新凭据加载的用户和会话 42、45，旧昵称、旧头像和会话 43 均不会回写。
+      mockBootstrap();
+      const { result, rerender } = renderHook((current: AuthSession) => useChatData("http://api.test", current),
+        { initialProps: session });
+      await waitFor(() => expect(result.current.data).not.toBeNull());
+      const release = delayFriendList();
+      const oldRequest = result.current.refreshFriends();
+      expect(loadFriendsMock).toHaveBeenLastCalledWith("http://api.test", session.accessToken);
+
+      loadCurrentUserMock.mockResolvedValueOnce({ userId, account: "renewed", nickname: "新资料", signature: "", avatarObjectKey: null });
+      loadFriendsMock.mockResolvedValueOnce([friend(42, "最新名称", "avatars/new.png"), friend(45, "新好友")]);
+      rerender({ ...session, userId, accessToken: "renewed-token" });
+      await waitFor(() => expect(result.current.data?.self).toMatchObject({ userId, name: "新资料" }));
+      expect(loadFriendsMock).toHaveBeenLastCalledWith("http://api.test", "renewed-token");
+      await act(async () => {
+        release([friend(42, "旧名称", "avatars/old.png"), friend(43, "旧好友")]);
+        await oldRequest;
+      });
+      const data = result.current.data!;
+      expect(data.self.userId).toBe(userId);
+      expect(data.sessions.map(row => row.conversationId)).toEqual([42, 45]);
+      expect(data.conversations[42].participants[20042]).toMatchObject({ name: "最新名称", avatarObjectKey: "avatars/new.png" });
+      expect(data.conversations[43]).toBeUndefined();
+    });
+
+    it("keeps the latest successful refresh when two requests share a token and finish out of order", async () => {
+      // 测试目标：同一登录会话并发刷新好友时，迟到的旧列表不能撤销更新的结果。
+      // 构造方法：第一次刷新挂起，发起并完成第二次刷新，然后才让第一次刷新结束。
+      // 输入数据：相同令牌 jwt-token，旧结果仅含 42 旧昵称，新结果含 42 新昵称与新增好友 46。
+      // 预期行为：最终列表仍是 42、46，最新昵称和新增好友都保留。
+      mockBootstrap([friend(42, "原昵称")]);
+      const { result } = renderHook(() => useChatData("http://api.test", session));
+      await waitFor(() => expect(result.current.data).not.toBeNull());
+      const release = delayFriendList();
+      const first = result.current.refreshFriends();
+      loadFriendsMock.mockResolvedValueOnce([friend(42, "新昵称"), friend(46, "新好友")]);
+      await act(async () => { await result.current.refreshFriends(); });
+      const names = () => result.current.data?.sessions.map(row => [row.conversationId, row.name]);
+      expect(names()).toEqual([[42, "新昵称"], [46, "新好友"]]);
+      await act(async () => {
+        release([friend(42, "旧昵称")]);
+        await first;
+      });
+      expect(names()).toEqual([[42, "新昵称"], [46, "新好友"]]);
+    });
+
+    it("retains chat data on refresh failure and accepts a later empty friend list", async () => {
+      // 测试目标：区分网络异常与真实空列表，避免暂时的连接故障清空现有聊天。
+      // 构造方法：启动会话，首次手动刷新模拟网络失败，第二次返回成功的空列表。
+      // 输入数据：初始会话 42、network_error、空好友列表。
+      // 预期行为：失败时保留原资料并不进入启动错误页，成功后联系人、会话和正文映射均为空。
+      mockBootstrap();
+      const { result } = renderHook(() => useChatData("http://api.test", session));
+      await waitFor(() => expect(result.current.data).not.toBeNull());
+      const previous = result.current.data;
+      loadFriendsMock.mockRejectedValueOnce(new ChatApiError("network_error")).mockResolvedValueOnce([]);
+      await act(async () => { await result.current.refreshFriends(); });
+      expect(result.current.error).toBeNull();
+      expect(result.current.data).toEqual(previous);
+      await act(async () => { await result.current.refreshFriends(); });
+      expect(result.current.data).toMatchObject({ contacts: [], sessions: [], self: previous?.self });
+      expect(result.current.data?.conversations).toEqual({});
+    });
   });
 
   it("loads history once, sorts it, and removes duplicate message ids", async () => {

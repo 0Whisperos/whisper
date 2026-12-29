@@ -89,6 +89,7 @@ func ConversationMessages(context *gin.Context) {
 }
 
 var chatErrorMappings = []errorMapping{
+	{Err: chatservice.ErrInvalidUnreadQuery, StatusCode: http.StatusBadRequest, ErrorCode: "invalid_request", Message: "invalid conversation id"},
 	{Err: chatservice.ErrInvalidMessageStatusRequest, StatusCode: http.StatusBadRequest, ErrorCode: "invalid_message_status_request", Message: "invalid message status request"},
 	{Err: chatservice.ErrUserNotFound, StatusCode: http.StatusNotFound, ErrorCode: "user_not_found", Message: "user not found"},
 	{Err: chatservice.ErrConversationNotFound, StatusCode: http.StatusNotFound, ErrorCode: "conversation_not_found", Message: "conversation not found"},

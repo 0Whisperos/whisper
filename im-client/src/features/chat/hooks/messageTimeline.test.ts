@@ -129,6 +129,20 @@ describe("message timeline time separators", () => {
     expect(isCompactMessage(morning, createMessage(2, new Date(2026, 8, 24, 10, 5).toISOString(), { senderUserId: 20003 }), today)).toBe(false);
   });
 
+  it.each([24, 20])("starts a new avatar group after a recall on September %i", day => {
+    // 测试目标：验证撤回通知会中断当天和历史日期的连续头像分组。
+    // 构造方法：同一人连续发送三条消息，再给首条标记撤回，检查其后两条的紧凑显示。
+    // 输入数据：9 月 24 日或 20 日的 10:00、10:01、10:02，发送者 20002，当前日期 9 月 24 日。
+    // 预期行为：撤回之前连续显示，撤回后下一条重新显示头像，第三条仍可紧凑显示。
+    const at = (minute: number) => new Date(2026, 8, day, 10, minute).toISOString();
+    const first = createMessage(1, at(0));
+    const second = createMessage(2, at(1));
+    const third = createMessage(3, at(2));
+    expect(isCompactMessage(first, second, now)).toBe(true);
+    expect(isCompactMessage({ ...first, recalledAt: at(3) }, second, now)).toBe(false);
+    expect(isCompactMessage(second, third, now)).toBe(true);
+  });
+
   it("recomputes separators after older history is inserted", () => {
     // 测试目标：验证历史分页插入更早消息后，排序和相邻间隔会共同重新计算。
     // 构造方法：先整理两条较新的消息，再将一条旧消息加入同一批时间线重新排序。

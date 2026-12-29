@@ -1,0 +1,52 @@
+.auth-account-menu,.auth-detail-panel {
+  position:absolute;z-index:20;background:var(--panel);border-radius:11px;
+  border:1px solid var(--line);box-shadow:var(--shade);animation:tide-in .15s;
+  max-height:calc(100% - 86px);overflow:auto;
+}
+.auth-account-menu {left:calc(var(--rail-width) + 8px);top:14px;width:300px;padding:16px}
+.auth-detail-panel {width:270px;right:18px;top:62px;padding:14px}
+.auth-detail-panel>strong {display:block;padding:3px 9px 9px}
+.detail-contact {display:flex;flex-direction:column;align-items:center;gap:7px;border-bottom:1px solid var(--line);padding:10px 0 14px;margin-bottom:8px;text-align:center;overflow-wrap:anywhere}
+.detail-contact .auth-person-avatar {width:60px;height:60px;border-radius:11px;font-size:22px}
+.detail-contact small,.auth-account-summary small {color:var(--muted)}
+:is(.auth-detail-panel,.auth-account-menu)>button,.auth-theme-options button {
+  display:flex;align-items:center;width:100%;gap:12px;min-height:38px;padding:6px 10px;border-radius:6px;text-align:left;font-size:13px;
+}
+:is(.auth-detail-panel,.auth-account-menu)>button:hover,.auth-theme-options button:hover {background:var(--hover)}
+.auth-account-summary {display:flex;align-items:center;gap:10px;padding:6px 3px 18px}
+.auth-account-summary>span:not(.auth-person-avatar) {display:grid;min-width:0}
+.auth-account-summary strong {text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.auth-account-summary .auth-person-avatar {width:48px;height:48px;border-radius:9px}
+.auth-theme-options {margin:0;padding:6px 0 10px;border:0;border-bottom:1px solid var(--line)}
+.auth-theme-options legend {font-size:12px;color:var(--muted);padding:0 10px}
+.auth-theme-options button {justify-content:space-between}
+.auth-theme-options button[aria-checked=false] svg {visibility:hidden}
+.auth-theme-options button[aria-checked=true] {color:var(--accent);background:var(--soft)}
+.auth-logout-button {margin-top:10px;color:var(--danger)}
+.auth-profile-editor-backdrop {position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:var(--veil)}
+.auth-profile-editor,.auth-avatar-crop-dialog {padding:22px;background:var(--panel);border-radius:12px;box-shadow:var(--shade);border:1px solid var(--line);max-height:calc(100dvh - 36px);overflow:auto;animation:tide-in .15s}
+.auth-profile-editor-backdrop .auth-friend-dialog-head,.auth-profile-editor-backdrop .auth-friend-dialog-actions {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.auth-profile-editor-backdrop h2 {font-size:18px}
+.auth-profile-editor-backdrop .auth-friend-dialog-head span {font-size:12px;color:var(--muted)}
+.auth-profile-editor-backdrop .auth-friend-dialog-close {font-size:20px;width:30px;height:30px;display:grid;place-items:center;color:var(--muted)}
+.auth-profile-editor-backdrop .auth-friend-dialog-actions {justify-content:end;margin-top:12px}
+.auth-profile-editor-backdrop .auth-friend-dialog-actions button {padding:9px 18px;border-radius:7px;background:var(--wash)}
+.auth-profile-editor-backdrop button.auth-friend-primary {background:var(--accent);color:var(--on-accent)}
+.auth-profile-editor-backdrop .auth-friend-dialog-error {font-size:12px;color:var(--danger)}
+.auth-shell .auth-forward-backdrop {background:var(--veil)}
+.auth-shell .auth-forward-dialog {background:var(--panel);color:var(--ink);border-color:var(--line);border-radius:12px;box-shadow:var(--shade)}
+.auth-shell .auth-forward-dialog button {border-color:var(--line);border-radius:6px}
+.auth-shell .auth-forward-dialog header button {border:0;padding:0;width:30px;height:30px;font-size:20px;color:var(--muted)}
+.auth-shell .auth-forward-dialog header button:hover,.auth-shell .auth-forward-target:not([data-disabled=true]):hover {background:var(--hover)}
+.auth-shell .auth-forward-target {border-radius:7px}
+.auth-shell .auth-forward-target>span:last-child {min-width:0;overflow-wrap:anywhere}
+.auth-shell .auth-forward-target .auth-person-avatar {width:33px;height:33px}
+.auth-shell .auth-forward-dialog .auth-forward-primary {background:var(--accent);color:var(--on-accent)}
+.auth-shell .auth-forward-target:has(input:checked) {background:var(--soft)}
+.auth-shell .auth-forward-target input {accent-color:var(--accent)}
+.auth-shell .auth-forward-dialog .auth-forward-error {color:var(--danger)}
+@media(max-width:679px) {
+  .auth-account-menu {left:8px;top:auto;bottom:58px;width:min(320px,100% - 16px)}
+  .auth-detail-panel {top:52px;right:8px;max-height:calc(100% - 115px)}
+  .auth-profile-editor,.auth-avatar-crop-dialog {padding:14px}
+}

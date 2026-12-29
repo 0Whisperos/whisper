@@ -8,15 +8,33 @@ import (
 	"github.com/0Whisperos/whisper/im-server/internal/middleware"
 	"github.com/0Whisperos/whisper/im-server/internal/model/response"
 	"github.com/0Whisperos/whisper/im-server/internal/service/friends"
+	"github.com/0Whisperos/whisper/im-server/internal/service/profile"
 	"github.com/gin-gonic/gin"
 )
 
+var searchByAccount = friends.SearchByAccount
+var signSearchAvatar = profile.SignProfileAvatar
+
 func SearchUserByAccount(c *gin.Context) {
-	user, err := friends.SearchByAccount(c.Param("account"))
+	if _, ok := middleware.UserID(c); !ok {
+		writeFriendUnauthorized(c)
+		return
+	}
+	user, err := searchByAccount(c.Param("account"))
 	if writeError(c, err, friendErrorMappings...) {
 		return
 	}
-	c.JSON(http.StatusOK, profileResponse(user))
+	result := response.UserSearchResult{UserProfile: profileResponse(user)}
+	// A successful exact lookup already establishes access to this single
+	// public profile. Avatar storage failures must not break friend discovery.
+	if user.AvatarObjectKey != nil && *user.AvatarObjectKey != "" {
+		if auth, err := signSearchAvatar(c.Request.Context(), user); err == nil {
+			avatar := avatarDownloadResponse(auth)
+			result.AvatarAuthorization = &avatar
+		}
+	}
+	c.Header("Cache-Control", "private, no-store")
+	c.JSON(http.StatusOK, result)
 }
 
 func CreateFriendRequest(c *gin.Context) {

@@ -17,6 +17,7 @@ export type ChatApiErrorCode =
   | "invalid_pagination"
   | "internal_error"
   | "network_error"
+  | "already_friends"
   | "friend_request_pending";
 
 export class ChatApiError extends Error {
@@ -112,7 +113,7 @@ async function readErrorCode(response: Response): Promise<ChatApiErrorCode> {
   return "internal_error";
 }
 
-function isChatApiErrorCode(value: unknown): value is ChatApiErrorCode {
+export function isChatApiErrorCode(value: unknown): value is ChatApiErrorCode {
   return value === "invalid_token"
     || value === "token_expired"
     || value === "user_not_found"
@@ -121,6 +122,7 @@ function isChatApiErrorCode(value: unknown): value is ChatApiErrorCode {
     || value === "invalid_pagination"
     || value === "internal_error"
     || value === "network_error"
+    || value === "already_friends"
     || value === "friend_request_pending";
 }
 

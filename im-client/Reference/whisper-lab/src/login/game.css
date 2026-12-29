@@ -1,0 +1,94 @@
+.log-game {
+  --jump:0; --road:0; --obstacle:4.05;
+  --unit:min(18cqw,22cqh,150px);
+  --shore:clamp(55px,16cqh,136px);
+  --start:17%;
+  position:relative; isolation:isolate; container-type:size;
+  cursor:pointer; user-select:none; touch-action:manipulation;
+  overflow:hidden; background:var(--log-ground); min-width:0; min-height:0;
+}
+.log-game:focus-visible:after {
+  content:""; position:absolute; inset:4px;
+  border:2px solid var(--log-ground-ink); pointer-events:none;
+}
+.log-folio .log-game{--unit:min(18cqw,22cqh,136px); --shore:clamp(59px,14cqh,105px)}
+.log-relay .log-game{--unit:min(14cqw,24cqh,128px); --shore:clamp(48px,14cqh,74px); --start:21%}
+.log-game .log-landscape { position:absolute; inset:0 0 var(--shore); background:var(--log-sky) }
+.log-view { width:100%; height:100%; pointer-events:none }
+.log-road {
+  position:absolute; bottom:0; height:var(--shore); left:0; right:0;
+  background:var(--log-ground); border-top:3px solid var(--log-ground-line);
+}
+.log-road:before {
+  content:""; position:absolute; inset:7% -100% auto 0; height:12%;
+  background:
+    linear-gradient(var(--log-ground-line),var(--log-ground-line)) 0 0 / 12px 2px no-repeat,
+    repeating-linear-gradient(90deg,transparent 0 14%,var(--log-ground-line) 14% 21%,transparent 21% 100%) 0 50% / var(--unit) 2px repeat-x,
+    repeating-linear-gradient(90deg,transparent 0 72%,var(--log-ground-line) 72% 85%,transparent 85% 100%) 0 0 / var(--unit) 2px repeat-x;
+  transform:translateX(calc(var(--road) * var(--unit))); opacity:.75;
+}
+.log-player,.log-obstacle {
+  position:absolute; width:var(--unit); bottom:calc(var(--shore) - var(--unit) * .09);
+  left:var(--start); pointer-events:none; transform-origin:center bottom;
+  transform:translateY(calc(var(--jump) * var(--unit)));
+}
+.log-player svg,.log-obstacle svg { width:100%; height:auto; position:relative }
+.log-player:before {
+  content:""; position:absolute; left:20%; width:68%; height:8%; bottom:1%; background:var(--log-dino-edge);
+  opacity:.21; border-radius:50%;
+}
+.log-game[data-air=true] .log-player:before,.log-relay .log-player:before { display:none }
+.log-obstacle {
+  width:calc(var(--unit) * .39);
+  bottom:calc(var(--shore) - var(--unit) * .05);
+  transform:translateX(calc(var(--obstacle) * var(--unit)));
+}
+.log-game[data-run=ready] .log-obstacle { display:none }
+.log-game[data-duck=true] .log-player { transform:scale(1.11,.52) }
+.log-game[data-run=crashed] .log-player { transform:rotate(-13deg) translateX(-7%) }
+.log-game[data-run=crashed] .log-blink { transform:scaleY(.15) }
+.log-game[data-run=ready] .log-bob { animation:log-breathe 3.5s ease-in-out infinite }
+.log-game:is([data-run=ready],[data-run=running]) .log-blink {
+  animation:log-blink 4.2s ease infinite; transform-origin:center; transform-box:fill-box;
+}
+.log-game[data-run=running][data-air=false] .log-stride { animation:log-stride .16s steps(2,end) infinite }
+.log-game[data-run=running][data-air=false] .log-bob { animation:log-run .16s ease-in-out infinite alternate }
+.log-game:is([data-run=ready],[data-run=running]) .log-scarf-end {
+  transform-origin:100% 40%; transform-box:fill-box; animation:log-flutter 1.35s ease-in-out infinite alternate;
+}
+.log-game[data-run=running] .log-scarf-end { animation-duration:.26s }
+.log-game .log-signal {animation:log-signal 2s steps(2,end) infinite}
+.log-game .log-clouds { animation:log-clouds 22s ease-in-out infinite alternate }
+.log-game .log-sail { animation:log-drift 7s ease-in-out infinite alternate }
+.log-game .log-smoke { animation:log-smoke 5s ease-in-out infinite alternate }
+.log-game[data-run=paused] * { animation-play-state:paused }
+[data-theme=light] .log-night-only {display:none}
+.log-hud {
+  position:absolute; inset:auto 0 0; height:calc(var(--shore) * .9);
+  display:flex; align-items:center; justify-content:space-between;
+  gap:8px; padding:0 clamp(14px,6cqw,64px); color:var(--log-ground-ink);
+}
+.log-game-hint,.log-score { display:inline-flex; align-items:center; gap:9px; font-size:13px; font-weight:600; white-space:nowrap }
+.log-game-hint kbd { font:12px var(--mono); border:1px solid; border-color:color-mix(in srgb,currentColor 45%,transparent); border-radius:4px; padding:2px 5px }
+.log-score { font:600 15px/1 var(--mono); letter-spacing:.1em }
+.log-score small { font:12px var(--sans); letter-spacing:0 }
+.log-relay .log-hud { padding-inline:max(4%,calc((100% - 820px)/2)); }
+.log-folio .log-road { border-top-color:var(--fo-ink) }
+.log-folio .log-player svg { filter:drop-shadow(0 0 1.4px var(--fo-paper)) }
+.log-folio .log-hud { padding:0 6% }
+@container (max-width:410px) {
+  .log-game-hint,.log-score { font-size:12px; gap:5px }
+  .log-game-hint kbd,.log-score small {display:none}
+}
+@keyframes log-signal {0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes log-blink {0%,86%,90%,100%{transform:scaleY(1)}88%{transform:scaleY(.09)}}
+@keyframes log-flutter {from{transform:rotate(-5deg)}to{transform:rotate(10deg)}}
+@keyframes log-stride {0%{transform:translateX(-3%)}50%{transform:translateX(3%)}100%{transform:translateX(-3%)}}
+@keyframes log-breathe {0%,100%{transform:translateY(0)}50%{transform:translateY(1.7%)}}
+@keyframes log-run {from{transform:translateY(-3%)}to{transform:translateY(2%)}}
+@keyframes log-clouds {from{transform:translateX(-1%)}to{transform:translateX(2.5%)}}
+@keyframes log-drift {from{transform:translate(-3px,2px)}to{transform:translate(8px,-1px)}}
+@keyframes log-smoke {from{opacity:.35;transform:translate(-3px,-4px)}to{opacity:.9;transform:translate(0,0)}}
+@media (prefers-reduced-motion:reduce) {
+  .log-page *, .log-page *::before, .log-page *::after { animation:none!important;transition:none!important }
+}

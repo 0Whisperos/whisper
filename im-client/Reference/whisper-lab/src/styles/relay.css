@@ -1,0 +1,63 @@
+.relay{--bar:#282942;--bar-text:#efeeff}
+.relay[data-theme=dark],[data-theme=dark] .relay{--bar:#11121c}
+.relay-bar{height:48px;background:var(--bar);display:flex;gap:6px;align-items:center;flex:none;color:var(--bar-text);padding:0 13px 0 19px;overflow:hidden}
+.relay-brand .mark{color:#bcb4ff;--logo-cut:var(--bar)}
+.relay-brand{font-size:18px;margin-right:24px}
+.tabs{display:flex;align-items:end;gap:2px;min-width:0;height:100%;overflow:auto hidden;scrollbar-width:none}
+.tab{flex:none;display:flex;align-items:center;height:40px;padding:0 6px 0 13px;border-radius:7px 7px 0 0;gap:7px;color:#d4d5ec}
+.tab:hover{background:#ffffff0f}
+.tab:has([aria-selected=true]){background:var(--paper);color:var(--ink)}
+.tab [role=tab]{display:flex;gap:8px;align-items:center;font-size:12.5px;font-weight:550;white-space:nowrap;max-width:154px;height:100%;padding-right:8px}
+.relay .avatar{border-radius:6px}
+.tab .avatar{border-radius:4px}
+.tab-dot{width:6px;height:6px;border-radius:50%;background:#ffc274}
+.relay-bar .tool{color:inherit}
+.relay-bar .tool:hover:not(:disabled){background:#ffffff17;color:white}
+.relay-bar .tab .tool{width:22px;height:22px;opacity:.68}
+.relay-bar .tab:has([aria-selected=true]) .tool:hover{background:var(--hover);color:var(--ink)}
+.relay-search{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:12px;color:#e2e1f1;padding:5px 10px;border-radius:5px;background:#ffffff0d;white-space:nowrap;flex:none}
+.relay-search kbd{margin-left:24px;color:#cdcee0}
+.relay .directory,.relay .inspector{background:var(--under)}
+.relay .dir-title{height:55px;font-size:17px;padding:0 12px 0 20px}
+.relay .dir-search{display:none}
+.relay .filters{gap:5px;padding:0 12px;height:30px}
+.relay .filters button:not(.tool){font-size:12px;padding:3px 10px;height:27px;border-radius:5px}
+.relay .filters button[aria-pressed=true]{background:var(--soft)}
+.relay .filters button:after{display:none}
+.relay .room-row{padding:9px 10px;gap:10px;border-radius:6px}
+.relay .room-list{padding:3px 8px}
+.relay .room-top strong{font-size:13px}
+.relay .room-bottom{font-size:12px}
+.relay .room-top time{font-size:10.5px}
+.relay .room-copy{gap:3px}
+.section-label{font-size:11px;color:var(--muted);font-weight:500;padding:13px 10px 7px;letter-spacing:.08em}
+.relay .account{height:51px;padding:0 14px}
+.relay .workspace>.directory .account>.tool:last-child{display:none}
+.relay .conversation-head{height:58px;padding:0 18px;gap:13px}
+.relay .identity{gap:10px}
+.relay .identity b{font-size:14.5px}
+.relay .identity small{font-size:11px}
+.relay .sheet{padding:7px 27px 17px;max-width:940px}
+.relay .date-line{gap:14px;font-size:11.5px;align-self:stretch}
+.relay .date-line:before,.relay .date-line:after{content:"";height:1px;flex:1;background:var(--line)}
+.relay .msg{gap:12px;padding:7px 0;border-radius:5px}
+.relay .msg:hover{background:var(--under);box-shadow:12px 0 var(--under),-12px 0 var(--under)}
+.relay .grouped{padding-top:0;margin-top:-4px}
+.relay .byline-avatar{width:30px}
+.relay .byline{margin-bottom:3px}
+.relay .byline b{color:var(--ink);font-size:13px}
+.relay .own .byline b{color:var(--accent)}
+.relay .stamp{font:11px var(--mono)}
+.relay .bubble{font-size:14px;line-height:1.65}
+.relay .photo{width:clamp(230px,min(25vw,34vh),345px);border-radius:5px}
+.relay .quotation{background:var(--wash);flex-direction:row;gap:8px;border-radius:0 5px 5px 0;padding:6px 11px;margin:4px 0}
+.relay .quotation b{flex:none}
+.relay .composer{padding:0 20px 18px}
+.relay .write{border:1px solid var(--line);border-radius:8px;background:var(--paper);max-width:908px}
+.relay .write:focus-within{border-color:var(--accent)}
+.relay .input-row{display:grid;grid-template-columns:32px 32px 1fr auto;gap:9px 3px;padding:12px 13px 9px}
+.relay .input-row textarea{grid-column:1/-1;grid-row:1;padding-left:5px;font-size:14px;width:100%}
+.relay .send{grid-column:4;height:31px;border-radius:5px}
+.relay .send:disabled{background:var(--soft);color:var(--accent)}
+.relay .tool{border-radius:5px}
+@media(max-width:850px){.relay-search kbd{display:none}.relay-search{font-size:0;gap:0}.relay-brand{margin-right:8px}.relay-brand .brand{font-size:0}.relay-brand .mark{font-size:17px}}

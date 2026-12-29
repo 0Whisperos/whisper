@@ -62,7 +62,11 @@ export function useChatImageInteractions(conversation: ChatConversation, selfUse
     if (message.recalledAt) return;
     const labels = message.messageId !== null && message.localStatus === "accepted"
       ? ["复制", "回复", "转发", ...(message.senderUserId === selfUserId ? ["撤回"] : [])] : ["复制"];
-    setMenu({ position: { x: event.clientX, y: event.clientY }, label: "消息菜单", ownerKey: message.localKey, ownerState: messageState(message),
+    const anchor = event.currentTarget.getBoundingClientRect();
+    const position = event.clientX || event.clientY
+      ? { x: event.clientX, y: event.clientY }
+      : { x: anchor.left, y: anchor.bottom };
+    setMenu({ position, label: "消息菜单", ownerKey: message.localKey, ownerState: messageState(message),
       anchor: event.currentTarget, items: labels.map((label) => ({ label, onSelect: () => {
         if (label === "复制") {
           void copyChatMessage(message, context, cache).catch(() => report("复制失败，请重试"));

@@ -8,6 +8,7 @@ import type { ChatConnectionState } from "../features/chat-connection/types";
 import { AvatarResourceCache } from "../features/chat/avatarResourceCache";
 import { chatMockData } from "../features/chat/mockData";
 vi.mock("../features/chat/messageRecallApi", () => ({ loadMessageRecallStatuses: vi.fn(async () => []) }));
+vi.mock("../features/chat/unreadApi", () => ({ loadUnreadCounts: vi.fn(async () => new Map()) }));
 
 const { saveCurrentProfileMock, updateSelfProfileMock, useChatConnectionMock, useChatDataMock, exportAvatarCropMock } = vi.hoisted(() => ({
   saveCurrentProfileMock: vi.fn(),
@@ -70,7 +71,7 @@ describe("AuthenticatedPage", () => {
       error: null,
       retry: vi.fn(),
       refreshFriends: vi.fn(async () => undefined),
-      loadHistory: vi.fn(),
+      loadHistory: vi.fn(async () => null),
       retryHistory: vi.fn(),
       loadingConversationId: null,
       historyError: () => null,
@@ -111,12 +112,14 @@ describe("AuthenticatedPage", () => {
     expect(onLogout).not.toHaveBeenCalled();
   });
 
-  it("renders the authenticated chat workspace with connection state", () => {
-    // 测试目标：验证登录后渲染聊天工作台，并把 WebSocket 在线状态展示给用户。
-    // 构造方法：mock useChatConnection 返回 authenticated 状态后渲染 AuthenticatedPage。
-    // 输入数据：connectionId=connection-uuid，默认 mock 会话为林晓。
-    // 预期行为：页面显示消息/好友入口、默认聊天标题和聊天连接在线状态。
-    useChatConnectionMock.mockReturnValueOnce({
+  it("loads history and shows the connection only after selecting a chat", async () => {
+    // 测试目标：验证首次登录不自动读取任一会话，主动选择后展示连接状态。
+    // 构造方法：模拟已认证的连接，记录历史加载调用，渲染工作台后点击林晓。
+    // 输入数据：connectionId=connection-uuid，林晓会话 ID 为 10002。
+    // 预期行为：消息和好友入口可用，初始无聊天面板，点击只请求林晓的历史并展示连接及其详情。
+    const loadHistory = vi.fn(async () => null);
+    useChatDataMock.mockReturnValue({ ...useChatDataMock.getMockImplementation()?.(), loadHistory });
+    useChatConnectionMock.mockReturnValue({
       state: {
         status: "authenticated",
         userId: 20001,
@@ -134,15 +137,53 @@ describe("AuthenticatedPage", () => {
     expect(screen.queryByRole("heading", { name: "已登录" })).not.toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "消息" })[0]).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "好友" })[0]).toBeInTheDocument();
+    expect(screen.getByText("选择一个会话开始聊天")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "消息列表" })).not.toBeInTheDocument();
+    expect(loadHistory).not.toHaveBeenCalled();
+    await userEvent.click(linSession());
+    expect(loadHistory).toHaveBeenCalledExactlyOnceWith(10002);
     expect(screen.getByRole("heading", { level: 1, name: "林晓" })).toBeInTheDocument();
-    expect(screen.getByText(/聊天连接在线：connection-uuid/)).toBeInTheDocument();
+    expect(screen.getByTitle("聊天连接在线：connection-uuid")).toHaveTextContent("已连接");
+  });
+
+  it("acknowledges contiguous delivery after a successful history retry without marking it read", async () => {
+    // 测试目标：用户手动重试首屏历史时，保留补齐结果并通过当前连接上报送达。
+    // 构造方法：进入历史加载失败的会话，先模拟重试仍未补齐，再点击一次重试得到连续序号。
+    // 输入数据：林晓会话 10002，网络错误 network_error，两次重试分别返回 null 和 2。
+    // 预期行为：首次重试不发送回执，第二次只发送一次 delivered_ack(10002, 2)，不直接发送已读。
+    const retryHistory = vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce(2);
+    const sendDeliveredAck = vi.fn();
+    const sendReadAck = vi.fn();
+    useChatDataMock.mockReturnValue({
+      ...useChatDataMock.getMockImplementation()?.(),
+      retryHistory,
+      historyError: (id: number) => id === 10002 ? new ChatApiError("network_error") : null,
+    });
+    useChatConnectionMock.mockReturnValue({
+      ...useChatConnectionMock.getMockImplementation()?.(),
+      state: { status: "authenticated", userId: session.userId, connectionId: "retry",
+        accessTokenExpiresAt: session.accessTokenExpiresAt } satisfies ChatConnectionState,
+      sendDeliveredAck, sendReadAck,
+    });
+    const user = userEvent.setup();
+    render(<AuthenticatedPage apiBaseUrl="https://api.test" session={session} refreshSession={vi.fn()}
+      isLoggingOut={false} onLogout={vi.fn()} />);
+    await user.click(linSession());
+    const error = screen.getByRole("alert");
+    expect(error).toHaveTextContent("network_error");
+    await user.click(within(error).getByRole("button", { name: "重试" }));
+    expect(sendDeliveredAck).not.toHaveBeenCalled();
+    await user.click(within(error).getByRole("button", { name: "重试" }));
+    expect(retryHistory.mock.calls).toEqual([[10002], [10002]]);
+    expect(sendDeliveredAck).toHaveBeenCalledExactlyOnceWith(10002, 2);
+    expect(sendReadAck).not.toHaveBeenCalled();
   });
 
   it("restores the reading position through a credential refresh and isolates it from a different account", () => {
     // 测试目标：验证登录页面重建会话面板时保留本账号位置，切换账号时清除同 ID 会话的旧位置。
-    // 构造方法：滚动真实聊天面板，模拟凭证续期导致数据加载并卸载面板，恢复数据后再以另一账号重复加载。
+    // 构造方法：选择并滚动聊天面板，模拟凭证续期卸载面板，恢复数据后再切换账号并主动选择同一会话。
     // 输入数据：会话 10002 有六条等高消息，上次位置 180px，两个账号都使用会话 ID 10002。
-    // 预期行为：原账号回到 180px，另一账号首次进入时显示列表末尾。
+    // 预期行为：原账号自动回到原会话的 180px 处，另一账号初始无选中，首次打开时显示列表末尾。
     const conversation = chatMockData.conversations[10002];
     const data = {
       ...chatMockData,
@@ -186,6 +227,7 @@ describe("AuthenticatedPage", () => {
 
     const props = { apiBaseUrl: "http://127.0.0.1:8080", session, refreshSession: vi.fn(), isLoggingOut: false, onLogout: vi.fn() };
     const view = render(<AuthenticatedPage {...props} />);
+    fireEvent.click(linSession());
     const list = screen.getByRole("region", { name: "消息列表" });
     list.scrollTop = 180;
     fireEvent.scroll(list);
@@ -196,6 +238,7 @@ describe("AuthenticatedPage", () => {
     expect(screen.queryByRole("region", { name: "消息列表" })).toBeNull();
     useChatDataMock.mockReturnValue(chatState);
     view.rerender(<AuthenticatedPage {...props} session={refreshedSession} />);
+    expect(linSession()).toHaveAttribute("aria-current", "true");
     expect(screen.getByRole("region", { name: "消息列表" }).scrollTop).toBe(180);
 
     const otherSession = { ...session, userId: 20099, accessToken: "other-account-token" };
@@ -203,8 +246,37 @@ describe("AuthenticatedPage", () => {
     view.rerender(<AuthenticatedPage {...props} session={otherSession} />);
     useChatDataMock.mockReturnValue({ ...chatState, data: { ...data, self: { ...data.self, userId: otherSession.userId } } });
     view.rerender(<AuthenticatedPage {...props} session={otherSession} />);
+    expect(screen.queryByRole("region", { name: "消息列表" })).toBeNull();
+    fireEvent.click(linSession());
     const otherList = screen.getByRole("region", { name: "消息列表" });
     expect(otherList.scrollTop + otherList.clientHeight).toBeGreaterThanOrEqual(otherList.scrollHeight);
+  });
+
+  it("does not reopen a removed conversation after refreshing credentials", async () => {
+    // 测试目标：验证续期时已失效的会话不会恢复，也不会自动读取其他会话。
+    // 构造方法：选中林晓，模拟凭证续期，重新加载仅剩周然的好友和聊天数据。
+    // 输入数据：原会话 10002、剩余会话 10005，账号不变，访问凭证更新。
+    // 预期行为：新列表保留周然，聊天区显示未选择提示，历史加载只发生在续期前的主动点击。
+    const loadHistory = vi.fn(async () => null);
+    const state = { ...useChatDataMock.getMockImplementation()?.(), loadHistory };
+    useChatDataMock.mockReturnValue(state);
+    const props = { apiBaseUrl: "http://127.0.0.1:8080", session, refreshSession: vi.fn(), isLoggingOut: false, onLogout: vi.fn() };
+    const view = render(<AuthenticatedPage {...props} />);
+    await userEvent.click(linSession());
+    const refreshed = { ...session, accessToken: "refreshed-token" };
+    useChatDataMock.mockReturnValue({ ...state, isLoading: true, data: null });
+    view.rerender(<AuthenticatedPage {...props} session={refreshed} />);
+    useChatDataMock.mockReturnValue({ ...state, data: {
+      ...chatMockData,
+      contacts: chatMockData.contacts.filter(contact => contact.conversationId === 10005),
+      sessions: chatMockData.sessions.filter(item => item.conversationId === 10005),
+      conversations: { 10005: chatMockData.conversations[10005] },
+    } });
+    view.rerender(<AuthenticatedPage {...props} session={refreshed} />);
+    expect(within(screen.getByRole("region", { name: "会话" })).getByText("周然")).toBeInTheDocument();
+    expect(screen.getByText("选择一个会话开始聊天")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "消息列表" })).toBeNull();
+    expect(loadHistory).toHaveBeenCalledExactlyOnceWith(10002);
   });
 
   it("reloads friend requests and friend data after a friend request push", async () => {
@@ -225,12 +297,12 @@ describe("AuthenticatedPage", () => {
 
   it("coordinates authenticated send requests through chat data and the WebSocket transport", async () => {
     // 测试目标：验证页面只在连接认证完成后，将当前会话的发送操作委托给消息状态层与连接层传输函数。
-    // 构造方法：分别 mock 认证状态、聊天数据更新函数和连接层发送函数，随后从可见输入框提交文本。
+    // 构造方法：模拟认证状态、聊天数据更新与发送函数，选中林晓，记录本次发送引起的更新并提交文本。
     // 输入数据：会话 10002 的文本“页面接线”。
     // 预期行为：连接层 transport 收到会话、裁剪文本与本地消息标识，输入框随后清空。
     const sendTransport = vi.fn();
     const updateData = vi.fn();
-    useChatConnectionMock.mockReturnValueOnce({
+    useChatConnectionMock.mockReturnValue({
       state: {
         status: "authenticated",
         userId: 20001,
@@ -242,12 +314,12 @@ describe("AuthenticatedPage", () => {
       sendDeliveredAck: vi.fn(),
       sendReadAck: vi.fn(),
     });
-    useChatDataMock.mockReturnValueOnce({
+    useChatDataMock.mockReturnValue({
       data: chatMockData,
       isLoading: false,
       error: null,
       retry: vi.fn(),
-      loadHistory: vi.fn(),
+      loadHistory: vi.fn(async () => null),
       retryHistory: vi.fn(),
       loadingConversationId: null,
       historyError: () => null,
@@ -257,8 +329,11 @@ describe("AuthenticatedPage", () => {
     const user = userEvent.setup();
 
     render(<AuthenticatedPage apiBaseUrl="http://127.0.0.1:8080" session={session} refreshSession={vi.fn()} isLoggingOut={false} onLogout={vi.fn()} />);
+    await user.click(linSession());
     const input = screen.getByLabelText("输入消息");
     await user.type(input, "  页面接线  ");
+    // Exclude the initial unread-count snapshot from the send transaction.
+    updateData.mockClear();
     await user.click(screen.getByRole("button", { name: "发送消息" }));
 
     expect(updateData).toHaveBeenCalledTimes(1);
@@ -271,7 +346,7 @@ describe("AuthenticatedPage", () => {
 
   it("passes the selected reply through the page into the WebSocket transport", async () => {
     // 测试目标：验证页面包装函数不会丢掉 Shell 传入的回复目标。
-    // 构造方法：认证连接、右键原文选择回复，在输入框键入答复并发送。
+    // 构造方法：认证连接、点击林晓、右键原文选择回复，在输入框键入答复并发送。
     // 输入数据：会话 10002 第一条正式消息、正文“我会回家”。
     // 预期行为：transport 收到该正式 ID，回复状态条在提交后清除。
     const sendTransport = vi.fn();
@@ -280,6 +355,7 @@ describe("AuthenticatedPage", () => {
       close: vi.fn(), sendTextMessage: sendTransport, sendDeliveredAck: vi.fn(), sendReadAck: vi.fn() });
     const user = userEvent.setup();
     render(<AuthenticatedPage apiBaseUrl="http://127.0.0.1:8080" session={session} refreshSession={vi.fn()} isLoggingOut={false} onLogout={vi.fn()} />);
+    await user.click(linSession());
     const list = screen.getByRole("region", { name: "消息列表" });
     fireEvent.contextMenu(within(list).getByText("晚饭回家吃吗？"));
     await user.click(screen.getByRole("menuitem", { name: "回复" }));
@@ -426,6 +502,10 @@ describe("AuthenticatedPage", () => {
     unmount();
   });
 });
+
+function linSession() {
+  return within(screen.getByRole("region", { name: "会话" })).getByRole("button", { name: /林晓/ });
+}
 
 async function openProfileEditor(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getAllByRole("button", { name: "账号与设置" })[0]);

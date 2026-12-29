@@ -76,8 +76,17 @@ func AuthorizeAvatarDownload(ctx context.Context, userID uint64) (DownloadAuthor
 	if !found {
 		return DownloadAuthorization{}, ErrUserNotFound
 	}
+	return SignProfileAvatar(ctx, user)
+}
+
+// SignProfileAvatar accepts only a stored profile whose visibility the caller
+// has already established. A client-supplied object key is never signed.
+func SignProfileAvatar(ctx context.Context, user entity.User) (DownloadAuthorization, error) {
 	if user.AvatarObjectKey == nil || *user.AvatarObjectKey == "" {
 		return DownloadAuthorization{}, ErrAvatarNotFound
+	}
+	if objectStore == nil {
+		return DownloadAuthorization{}, ErrStorageNotConfigured
 	}
 	request, err := objectStore.PresignGet(ctx, *user.AvatarObjectKey)
 	if err != nil {

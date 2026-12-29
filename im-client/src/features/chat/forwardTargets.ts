@@ -1,4 +1,4 @@
-import type { AvatarTone, ChatData } from "./types";
+import type { AvatarTone, ChatData, ChatProfile } from "./types";
 
 export interface ForwardTarget {
   key: string;
@@ -6,6 +6,7 @@ export interface ForwardTarget {
   name: string;
   avatar: string;
   tone: AvatarTone;
+  profile?: ChatProfile;
   disabledReason?: string;
 }
 
@@ -19,7 +20,7 @@ export function buildForwardTargets(data: ChatData): ForwardTarget[] {
     if (conversationId !== null) seen.add(conversationId);
     const conversation = conversationId === null ? undefined : data.conversations[conversationId];
     targets.push({ key: conversationId === null ? `contact:${contact.id}` : `conversation:${conversationId}`,
-      conversationId, name: contact.name, avatar: contact.avatar, tone: contact.tone,
+      conversationId, name: contact.name, avatar: contact.avatar, tone: contact.tone, profile: contact,
       ...(conversationId === null ? { disabledReason: "好友尚无可用会话" }
         : !conversation || conversation.type !== "direct" ? { disabledReason: "会话暂不可用" } : {}) });
   }
@@ -30,7 +31,7 @@ export function buildForwardTargets(data: ChatData): ForwardTarget[] {
     if (seen.has(id) || !conversation || conversation.type !== "direct") continue;
     seen.add(id);
     targets.push({ key: `conversation:${id}`, conversationId: id, name: conversation.name,
-      avatar: conversation.avatar, tone: conversation.tone });
+      avatar: conversation.avatar, tone: conversation.tone, profile: Object.values(conversation.participants)[0] });
   }
   return targets;
 }

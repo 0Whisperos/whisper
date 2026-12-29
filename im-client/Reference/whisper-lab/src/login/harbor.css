@@ -1,0 +1,133 @@
+.log-page.log-tide, .harbor-mini {
+  --view-width:min(78%,818px);
+  --log-radius:6px;
+  display:grid; grid-template-columns:minmax(0,1fr);
+  grid-template-areas:"game" "access"; grid-template-rows:minmax(306px,2.12fr) minmax(221px,1fr);
+}
+.harbor-scene { grid-area:game; position:relative; container-type:size; min-width:0; min-height:0 }
+.harbor-scene .log-game {
+  --unit:min(13cqw,23cqh,145px); --shore:clamp(80px,22.5cqh,144px); --start:18%;
+  --log-ground:var(--panel); --log-ground-line:var(--h-ink); --log-ground-ink:var(--h-ink); --log-dino-edge:#162843;
+  width:100%; height:100%;
+}
+.harbor-scene .log-game .log-landscape { background-size:100% 100%; overflow:hidden }
+.harbor-scene .log-game .harbor-art { position:absolute; bottom:0; width:100%; height:min(100%,50cqw) }
+.harbor-head {
+  position:absolute; left:clamp(20px,3.8cqw,68px); right:clamp(18px,3.1cqw,60px);
+  top:clamp(13px,6.4cqh,40px); pointer-events:none; display:flex; justify-content:space-between;
+  align-items:center; font-size:22px; color:var(--h-ink);
+}
+.harbor-head .mark { color:var(--h-accent); --logo-cut:var(--h-dawn) }
+.harbor-head .harbor-tools { pointer-events:auto; display:flex; align-items:center; gap:9px }
+.harbor-head .login-controls { gap:9px }
+.harbor-head .themes { background:color-mix(in srgb,var(--panel) 90%,var(--h-air)); border-radius:7px }
+.harbor-head .tool:not(.themes .tool) { color:var(--h-ink) }
+.harbor-head .tool:not(.themes .tool):hover { color:var(--ink); background:var(--panel) }
+.harbor-scene .log-road {
+  border:0;
+  background:linear-gradient(to bottom,var(--h-sand),var(--h-mist) 34%,
+    color-mix(in srgb,var(--h-mist) 65%,var(--panel)) 50%,
+    color-mix(in srgb,var(--h-mist) 19%,var(--panel)) 78%,var(--panel));
+}
+.harbor-scene .log-road:before {
+  top:0; height:34%; opacity:.34;
+  background:
+    repeating-linear-gradient(90deg,transparent 0 10%,var(--h-rail-side) 10% 26%,transparent 26% 100%) 0 2px / var(--unit) 2px repeat-x,
+    repeating-linear-gradient(90deg,transparent 0 55%,var(--h-rail-side) 55% 68%,transparent 68% 100%) 0 9px / calc(1.5*var(--unit)) 2px repeat-x,
+    repeating-linear-gradient(90deg,transparent 0 74%,var(--h-rail-side) 74% 80%,transparent 80% 100%) 0 15px / var(--unit) 2px repeat-x;
+  mask-image:linear-gradient(black,transparent);
+}
+.harbor-promenade { position:absolute; inset:auto 0 var(--shore); height:calc(.38*var(--unit)); pointer-events:none }
+.harbor-lattice {
+  position:absolute; inset:0 -100% 0 0;
+  transform:translateX(calc(var(--road)*var(--unit)));
+  background:
+    linear-gradient(var(--h-rail) 60%,var(--h-rail-side) 60%) 0 10% / 100% 14% no-repeat,
+    linear-gradient(var(--h-rail) 50%,var(--h-rail-side) 50%) 0 49% / 100% 8% no-repeat,
+    repeating-linear-gradient(to right,transparent 0 12%,var(--h-rail) 12% 16%,var(--h-rail-side) 16% 18%,transparent 18% 100%) 0 0 / var(--unit) 100%;
+}
+.harbor-tufts { position:absolute; bottom:0; left:0; right:0; display:flex; justify-content:space-between; align-items:end }
+.harbor-tufts svg { width:calc(1.8*var(--unit)); max-width:19%; height:auto }
+.harbor-tufts svg:first-child { width:calc(1.22*var(--unit)); max-width:15% }
+.harbor-tufts svg+svg { transform:scaleX(-1) }
+.harbor-scene .log-hud {
+  padding:0; width:var(--view-width); height:calc(.61*var(--shore)); inset:calc(100% - var(--shore)) auto auto 50%;
+  transform:translateX(-50%); font-size:13px;
+  color:var(--h-hud);
+}
+.harbor-scene .log-game-hint { gap:8px }
+.harbor-scene .log-game-hint kbd { font-size:11px; border-radius:3px }
+[data-theme=dark] .harbor-scene .log-game-hint kbd { color:inherit }
+.harbor-scene .log-score { font-size:14px; letter-spacing:.14em }
+.harbor-scene .log-player { bottom:calc(var(--shore) - var(--unit)*.045) }
+.harbor-scene .log-player:before { height:5%; border-radius:0; opacity:.24; left:14%; width:77%; bottom:0 }
+.harbor-scene .log-obstacle { bottom:calc(var(--shore) - var(--unit)*.03) }
+.harbor-scene .log-game[data-run=ready] .log-bob { animation:harbor-breathe 3s steps(2,end) infinite alternate }
+.harbor-scene .log-game[data-run=running][data-air=false] .harbor-foot { animation:harbor-run .26s steps(2,end) infinite alternate }
+.harbor-scene .log-game[data-run=running][data-air=false] .harbor-foot.rear { animation-delay:-.26s }
+.harbor-scene .log-game[data-air=true] .harbor-foot.rear { translate:2px -3px }
+.harbor-scene .log-game[data-air=true] .harbor-foot.front { translate:-3px -1px }
+@keyframes harbor-breathe {from{translate:0 -1px} to{translate:0 1px}}
+@keyframes harbor-run {0%{translate:-4px -3px} 50%{translate:0 0} 100%{translate:4px 0}}
+
+.log-tide .log-access { padding:0 0 clamp(12px,2.8vh,44px); align-items:center }
+.log-tide .log-sheet {
+  display:grid; width:var(--view-width); grid-template-columns:1fr auto;
+  align-items:center; gap:clamp(18px,3.2vh,34px) 10px;
+}
+.log-tide .log-intro { margin:0; grid-area:1/1; justify-content:flex-start; gap:28px }
+.log-tide .log-intro h1 { font-size:26px; letter-spacing:-.02em }
+.log-tide .log-saved { margin:0; grid-area:1/2 }
+.log-tide .log-saved-line { display:none }
+.log-tide .log-demo { margin:-8px -9px }
+.log-tide .log-demo-text { margin-left:10px }
+.log-tide .log-form { grid-area:2/1/3/-1; grid-template-columns:1fr 1fr 142px; align-items:end; gap:16px }
+[data-theme=dark] .log-tide .log-field-inner:not(:focus-within) { border-color:var(--control-border) }
+.log-tide .log-primary { grid-area:1/3; height:45px }
+.log-tide .log-options { grid-area:2/1/3/3; justify-content:flex-start; gap:24px; margin:0 }
+.log-tide .log-error { grid-row:3; grid-column:1/-1; margin:0 }
+.log-tide .log-sheet[data-page=register] { grid-template-columns:1fr }
+.log-tide .log-sheet[data-page=register] .log-form { grid-template-columns:1fr 1fr 1fr 106px }
+.log-tide .log-sheet[data-page=register] .log-primary { grid-area:1/4 }
+.log-tide .log-success { width:300px; max-width:100%; grid-column:1/-1; justify-self:center; text-align:center }
+.log-tide .log-success>svg { display:none }
+.log-tide .log-success p { margin-top:8px }
+.log-tide .log-success strong { margin-bottom:14px }
+
+.harbor-preview { width:100%; height:100%; pointer-events:none }
+.harbor-mini { position:relative; height:720px; width:1120px; isolation:isolate; pointer-events:none }
+.harbor-mini img { position:absolute; inset:0; z-index:-1 }
+.harbor-mini .harbor-tools { pointer-events:none; gap:18px }
+@media(max-width:900px){
+  .log-page.log-tide { --view-width:89% }
+  .log-tide .log-form { grid-template-columns:1fr 1fr 114px; gap:12px }
+}
+@media(max-width:700px){
+  .log-page.log-tide { grid-template-rows:minmax(168px,42fr) minmax(max-content,58fr); --log-gap:12px }
+  .log-tide .log-access { padding:8px 20px 20px; align-items:center }
+  .log-tide .log-intro { justify-content:space-between; gap:12px; margin-bottom:18px }
+  .log-tide .log-saved-line { display:none }
+  .log-tide .log-options { justify-content:space-between; gap:10px }
+  .log-tide .log-demo { margin:7px -9px -9px }
+  .log-tide .log-demo-text { margin-left:auto }
+  .log-page.log-tide .log-sheet { display:block; width:min(100%,338px) }
+  .log-page.log-tide .log-form,.log-page.log-tide .log-sheet[data-page=register] .log-form {
+    display:flex; flex-direction:column; gap:var(--log-gap); align-items:stretch;
+  }
+  .log-page.log-tide .log-game { --shore:clamp(46px,23cqh,72px); --unit:min(16cqw,22cqh,76px) }
+  .log-page.log-tide .log-game .log-hud { width:89%; height:calc(.8*var(--shore)) }
+  .log-page.log-tide .harbor-head { font-size:17px; left:15px; right:9px; top:9px }
+  .log-page.log-tide .harbor-head .harbor-tools,.log-page.log-tide .harbor-head .login-controls { gap:4px }
+  .log-page.log-tide .harbor-head .tool { width:29px; height:28px }
+  .log-page.log-tide .log-game-hint,.log-page.log-tide .log-score { font-size:12px; gap:5px }
+}
+@media(max-width:700px) and (max-height:660px){
+  .log-page.log-tide { grid-template-rows:minmax(166px,40fr) minmax(max-content,60fr) }
+  .log-tide .log-access { padding:4px 20px 14px }
+  .log-tide .log-sheet { --log-gap:10px }
+  .log-tide .log-intro { margin-bottom:15px }
+}
+@media(max-width:370px){
+  .log-page.log-tide .harbor-head { font-size:15px; left:11px; right:7px }
+  .log-page.log-tide .harbor-head .tool { width:26px; height:25px }
+}

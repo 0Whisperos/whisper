@@ -1,0 +1,76 @@
+.auth-chat-panel {display:flex;flex-direction:column;position:relative}
+.auth-chat-head,.auth-chat-identity,.auth-chat-identity h1 button,.auth-chat-tools {display:flex;align-items:center}
+.auth-chat-head {height:73px;flex:none;gap:11px;padding:0 26px 0 19px;border-bottom:1px solid var(--line)}
+.auth-chat-identity {gap:12px;min-width:0;flex:1}
+.auth-chat-identity>div {min-width:0}
+.auth-chat-identity h1 {font-size:16px;font-weight:700;overflow:hidden}
+.auth-chat-identity h1 button {gap:6px;max-width:100%;text-align:left;overflow:hidden;white-space:nowrap}
+.auth-chat-identity h1 button span {text-overflow:ellipsis;overflow:hidden}
+.auth-chat-identity h1 svg {color:var(--muted)}
+.auth-chat-identity p {display:flex;align-items:center;gap:5px;color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden}
+.auth-chat-identity i {background:#34a08a;width:6px;height:6px;border-radius:50%}
+.auth-chat-tools {gap:6px}
+.auth-chat-tools button,.chat-fold {color:var(--ink)}
+.auth-back-button {display:none}
+.auth-message-list {flex:1;overflow:auto;min-height:0;overscroll-behavior:contain;overflow-anchor:none;padding:15px 28px 13px;scrollbar-gutter:stable}
+.auth-message-group {max-width:1040px;margin-inline:auto}
+.auth-message-time {display:flex;align-items:center;justify-content:center;gap:6px;font-size:11.5px;font-variant-numeric:tabular-nums;color:var(--muted);margin:2px auto 7px}
+.auth-message-time svg {color:var(--accent)}
+.auth-message-group+.auth-message-group .auth-message-time {margin-top:18px}
+.auth-message-row {--actions:70px;--face:32px;--gap:10px;position:relative;display:flex;align-items:flex-start;gap:var(--gap);padding:10px 0 8px}
+.auth-message-row.self {flex-direction:row-reverse;--actions:96px}
+.auth-message-row.compact {padding-top:0}
+.auth-message-row .auth-message-avatar {flex:none;margin-top:2px;width:var(--face);height:var(--face);font-size:13px}
+.auth-message-body {min-width:0;max-width:min(76%,545px,calc(100% - var(--face) - var(--gap) - var(--actions)))}
+.auth-message-sender {display:block;margin-bottom:4px;color:var(--muted)}
+.auth-message-bubble-line,.auth-message-bubble-wrap {position:relative;min-width:0}
+.auth-message-bubble-line {border-radius:12px;scroll-margin-block:24px}
+.auth-message-bubble {border-radius:4px 14px 14px 14px;background:var(--other);padding:9px 13px;margin:0;font-size:14.5px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+.self .auth-message-bubble {border-radius:14px 4px 14px 14px;background:var(--mine);color:var(--mine-text)}
+.compact .auth-message-bubble {border-radius:13px}
+.auth-rich-message-blocks {display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
+.auth-rich-message-text {margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.auth-message-image {display:block;max-width:min(266px,100%);max-height:320px;object-fit:contain;border-radius:8px}
+.auth-rich-message-bubble:has(>.auth-rich-message-blocks:only-child>.auth-message-image:only-child) {padding:0;background:none}
+.auth-message-image-placeholder {width:min(160px,100%);height:120px;display:block;background:var(--soft);border-radius:8px}
+.auth-message-image-error {color:var(--danger);font-size:12px}
+.auth-message-image-error button {color:var(--accent);margin-left:6px}
+.auth-message-hover-time,.auth-message-side-time {position:absolute;bottom:calc(100% + 1px);font-size:10.5px;line-height:15px;color:var(--muted);pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+.auth-message-hover-time {left:0}
+.self .auth-message-hover-time {left:auto;right:0}
+.auth-message-side-time {bottom:29px}
+.auth-message-side-time.right {right:calc(100% + 6px)}
+.auth-message-side-time.left {left:calc(100% + 6px)}
+.auth-message-receipt {position:absolute;display:grid;place-items:center;right:calc(100% + 7px);bottom:2px;width:14px;height:14px;color:var(--hint);border-radius:50%;border:1.5px solid currentColor}
+.auth-message-receipt.is-read {color:var(--accent)}
+.auth-message-receipt svg {width:11px;height:11px;stroke-width:2.7}
+.auth-message-footer {display:flex;justify-content:end;align-items:center;gap:7px;color:var(--muted);font-size:11px}
+.auth-message-footer button {color:var(--danger)}
+.row-actions {position:absolute;left:100%;bottom:0;display:flex;align-items:center;padding-inline:5px;opacity:0;pointer-events:none;transition:opacity .13s}
+.row-actions button {width:29px;height:28px}
+.self .row-actions {left:auto;right:100%}
+.has-receipt .row-actions {padding-right:26px}
+.auth-message-bubble-line:is(:hover,:focus-within) .row-actions {opacity:1;pointer-events:auto}
+.auth-message-bubble-line:focus-visible {outline-offset:2px}
+.auth-empty-state {text-align:center;margin:auto;color:var(--hint);font-size:13px;padding:28px}
+.auth-panel-error,.auth-panel-status {display:flex;justify-content:center;gap:14px;font-size:12px;color:var(--muted)}
+.auth-panel-error button {color:var(--accent)}
+.auth-new-messages-button {position:absolute;display:flex;align-items:center;justify-content:center;right:28px;width:40px;height:40px;background:var(--panel);border:1px solid var(--line);border-radius:50%;color:var(--accent);box-shadow:var(--shade);z-index:3}
+.auth-new-messages-arrow {width:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.auth-new-messages-count {position:absolute;top:-7px;right:-4px;background:var(--accent);color:var(--on-accent);padding:1px 5px;border-radius:10px;font-size:11px}
+@media(max-width:679px) {
+  .auth-chat-head {height:58px;padding-inline:6px 12px;gap:5px}
+  .auth-chat-identity {gap:7px}
+  .auth-chat-identity h1 {font-size:14px}
+  .auth-chat-tools {gap:0}
+  .auth-back-button {display:grid}
+  .auth-message-list {padding-inline:12px 8px}
+  .auth-message-row {--face:28px;--gap:9px;--actions:55px}
+  .auth-message-row.self {--actions:78px}
+  .auth-message-body {max-width:min(82%,calc(100% - var(--face) - var(--gap) - var(--actions)))}
+  .row-actions {padding-inline:3px}
+  .row-actions button {width:24px}
+  .has-receipt .row-actions {padding-right:24px}
+  .auth-message-bubble {font-size:14px}
+}
+@media(max-width:370px) {.auth-chat-identity>.auth-chat-avatar{display:none}}
