@@ -1,0 +1,133 @@
+.auth-contacts-panel:not([hidden]) {
+  display:grid;
+  grid-template-columns:var(--sidebar-width,280px) minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr);
+  min-width:0;
+  min-height:0;
+  color:var(--ink);
+  overflow:hidden;
+}
+.auth-contacts-panel[hidden] {display:none}
+.fr-directory,.fr-detail {min-width:0}
+.fr-title,.fr-search {display:flex;align-items:center;flex:none}
+.fr-title {height:73px;padding:0 20px 0 23px;justify-content:space-between}
+.fr-tool {display:inline-grid;place-items:center;width:33px;height:33px;border-radius:7px;color:var(--muted);flex:none}
+.fr-tool:hover:not(:disabled) {background:var(--hover);color:var(--ink)}
+.fr-title .fr-tool {color:var(--ink)}
+.fr-search {gap:8px;border-radius:8px;padding:0 10px 0 12px;height:37px;background:var(--wash);color:var(--muted);border:1px solid transparent}
+.fr-directory .fr-search {margin:0 18px 9px}
+.fr-search:focus-within {background:var(--panel);border-color:var(--accent)}
+.auth-shell[data-auth-theme=dark] .fr-search:not(:focus-within) {border-color:var(--control-edge);border-bottom-color:var(--control-border)}
+.fr-search input {flex:1;width:0;outline:none;font-size:13px;color:var(--ink);height:100%}
+.fr-search input::placeholder,.fr-dialog textarea::placeholder {color:var(--hint)}
+.fr-search input::-webkit-search-cancel-button {cursor:pointer}
+.fr-empty {display:flex;flex-direction:column;gap:13px;color:var(--muted);align-items:center;text-align:center;padding:26px 6px;font-size:13px}
+.auth-contacts-panel .fr-detail>.fr-empty {margin:auto}
+.fr-badge {font-size:11px;font-weight:700;flex:none;margin-left:auto;height:18px;line-height:18px;padding:0 5px;min-width:18px;text-align:center;border-radius:20px}
+.fr-row .auth-person-avatar {width:34px;height:34px;font-size:14px}
+.fr-row b {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fr-profile-head .auth-person-avatar {width:82px;height:82px;border-radius:11px;font-size:30px}
+.fr-profile-head h2,.fr-person b {overflow-wrap:anywhere;min-width:0}
+.fr-profile-head button {flex:none}
+.fr-person .auth-person-avatar {width:46px;height:46px;border-radius:11px}
+.fr-detail>header output {font-size:12px;color:var(--muted)}
+.fr-back {display:none}
+.fr-error {color:var(--danger);font-size:13px;padding:10px 0 0}
+@keyframes friend-reveal {from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@keyframes friend-fade {from{opacity:0}to{opacity:1}}
+.fr-directory:not([hidden]),.fr-detail:not([hidden]) {display:flex;flex-direction:column;min-height:0}
+.fr-directory {flex:none;background:var(--panel);border-right:1px solid var(--line);user-select:none}
+.fr-directory .fr-title h1 {font-size:20px;font-weight:670}
+.auth-contacts-panel .fr-directory h3 {display:flex;align-items:center;gap:7px;margin:7px 20px 3px;padding:14px 2px 6px;border-top:1px solid var(--line);font-size:12px;font-weight:520;color:var(--muted)}
+.fr-directory h3 span {font-size:11px;font-weight:600}
+.fr-people {overflow:auto;min-height:0;flex:1;padding:0 10px 14px;overscroll-behavior:contain;scrollbar-width:thin}
+.fr-row,.fr-inbox {display:flex;align-items:center;gap:12px;min-height:51px;padding:6px 12px;border-radius:8px}
+.fr-row {width:100%;text-align:left}
+.fr-row b,.fr-inbox {font-weight:560}
+.fr-inbox {margin:4px 10px 0;flex:none}
+.fr-inbox>span {display:grid;place-items:center;width:34px;height:34px;border-radius:6px;color:var(--accent);background:var(--soft)}
+.fr-inbox>svg {color:var(--hint)}
+.fr-inbox>span+svg {margin-left:auto}
+.fr-inbox .fr-badge {margin-right:-6px;background:#bd4b32;color:white}
+.fr-row:hover,.fr-inbox:hover {background:var(--hover)}
+.fr-row[aria-current=true],.fr-inbox[aria-current=true] {background:var(--soft);color:var(--accent)}
+.fr-inbox[aria-current=true]>span {background:var(--panel)}
+.fr-detail {flex:1;background:var(--paper);container-type:inline-size}
+.fr-detail>header {display:flex;align-items:center;gap:8px;height:73px;flex:none;padding:0 clamp(16px,2.3vw,38px);border-bottom:1px solid var(--line)}
+.fr-detail>header h2 {font-size:16px;font-weight:640}
+.fr-button,.fr-link {display:inline-flex;align-items:center;justify-content:center;gap:7px;font-size:13px;font-weight:560}
+.fr-button {padding:0 16px;height:35px;border-radius:7px;background:var(--wash);color:var(--ink)}
+.fr-button:hover:not(:disabled) {background:var(--hover)}
+.fr-button.action {background:var(--accent);color:var(--on-accent)}
+.fr-button.action:hover:not(:disabled) {background:color-mix(in srgb,var(--accent) 94%,var(--ink))}
+.fr-button.action:focus-visible {outline-color:var(--on-accent);outline-offset:-4px}
+.fr-button:active:not(:disabled) {transform:scale(.97)}
+.fr-button:disabled {opacity:.65}
+.fr-link {color:var(--accent);font-size:12px;gap:4px}
+.fr-link:hover {text-decoration:underline;text-underline-offset:3px}
+.fr-person,.fr-profile-head,.fr-account {display:flex;align-items:center;gap:12px}
+.fr-person b,.fr-person small {display:block}
+.fr-person b {font-size:15px;font-weight:640}
+.fr-person small {font-size:12px;color:var(--hint);margin-top:3px}
+.fr-profile {
+  box-sizing:content-box;
+  max-width:490px;
+  width:calc(100% - 2 * clamp(24px,7cqw,54px));
+  margin:0 auto;
+  padding:clamp(32px,10vh,108px) clamp(24px,7cqw,54px) 38px;
+  overflow:auto;overscroll-behavior:contain;
+  animation:friend-reveal .16s ease-out;
+}
+.fr-profile-head {gap:20px}
+.fr-profile-head h2 {font-size:25px;font-weight:660;line-height:1.4}
+.fr-profile-head .fr-button {margin-left:auto;font-size:14px;height:38px;padding:0 21px}
+.fr-info {display:grid;grid-template-columns:86px minmax(0,1fr);gap:19px 12px;margin:30px 0 0;padding:26px 0 0;border-top:1px solid var(--line);line-height:22px}
+.fr-info dt,.fr-photos h3 {color:var(--muted);font-size:13px;font-weight:510}
+.fr-info dd {margin:0;overflow-wrap:anywhere}
+.fr-account {gap:6px;flex-wrap:wrap}
+.fr-account span {user-select:all;font-weight:550;letter-spacing:.025em}
+.fr-account .fr-tool {width:24px;height:22px}
+.fr-account output {font-size:12px;color:var(--accent)}
+.fr-photos {border-top:1px solid var(--line);margin-top:26px;padding-top:23px}
+.fr-photos>div {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:13px}
+.fr-photos button {overflow:hidden;border-radius:6px;cursor:zoom-in}
+.fr-photos button:focus-visible {outline-offset:2px}
+.fr-photos img {display:block;width:100%;aspect-ratio:1.55;object-fit:cover;transition:transform .25s}
+.fr-photos button:hover img {transform:scale(1.04)}
+@media(max-width:930px) {
+  .fr-title {height:64px;padding-inline:17px 12px}
+  .fr-directory .fr-search {margin:0 12px 6px}
+  .fr-directory .fr-title h1 {font-size:18px}
+  .fr-detail>header {height:64px;padding:0 18px}
+  .auth-contacts-panel .fr-directory h3 {margin-left:14px;margin-right:14px}
+  .fr-row,.fr-inbox {padding:7px 9px;gap:10px}
+  .fr-inbox {margin-inline:6px}
+  .fr-people {padding-inline:6px}
+}
+@media(max-width:679px) {
+  .auth-contacts-panel:not([hidden]) {grid-template-columns:minmax(0,1fr)}
+  .auth-contacts-panel .fr-back {display:inline-grid}
+  .auth-shell[data-mobile-panel=contacts] .auth-contacts-panel[data-contact-page=contacts] .fr-detail,
+  .auth-shell[data-mobile-panel=contact-detail] .fr-directory,
+  .auth-contacts-panel[data-contact-page=requests] .fr-directory {display:none}
+  .fr-directory {width:100%;border-right:0}
+  .fr-detail>header {height:58px;padding:0 10px}
+  .fr-detail>header h2 {font-size:15px}
+}
+@container (max-width:475px) {
+  .fr-profile {padding-top:36px}
+  .fr-profile-head {gap:13px}
+  .fr-profile-head .auth-person-avatar {width:62px;height:62px}
+  .fr-profile-head h2 {font-size:21px}
+  .fr-profile-head .fr-button {height:35px;padding:0 13px;font-size:13px}
+  .fr-info {grid-template-columns:70px minmax(0,1fr);row-gap:14px}
+}
+@container (max-width:360px) {
+  .fr-profile {width:calc(100% - 36px);padding:26px 18px}
+  .fr-profile-head .fr-button svg {display:none}
+  .fr-profile-head .fr-button {padding:0 10px}
+  .fr-info {margin-top:22px;padding-top:19px}
+}
+@media(prefers-reduced-motion:reduce) {
+  .auth-contacts-panel *,.auth-contacts-panel dialog::backdrop {animation:none;transition:none}
+}

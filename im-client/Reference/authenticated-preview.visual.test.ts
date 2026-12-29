@@ -4,7 +4,11 @@ import { resolve } from "node:path";
 const referenceDir = resolve(process.cwd(), "Reference");
 const html = () => readFileSync(resolve(referenceDir, "authenticated-preview.html"), "utf8");
 const css = () => readFileSync(resolve(referenceDir, "authenticated-preview.css"), "utf8");
-const appCss = () => readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8");
+const appCss = () => {
+  const entry = readFileSync(resolve(process.cwd(), "src/styles.css"), "utf8");
+  return entry.replace(/@import "([.][/][^"]+\.css)";/g, (_, path) =>
+    readFileSync(resolve(process.cwd(), "src", path), "utf8"));
+};
 const script = () => readFileSync(resolve(referenceDir, "authenticated-preview.js"), "utf8");
 const data = () => readFileSync(resolve(referenceDir, "authenticated-preview-data.js"), "utf8");
 
@@ -194,11 +198,11 @@ describe("authenticated preview visual contract", () => {
     expect(cssRule(source, ".message-list > :first-child")).toBe("");
   });
 
-  it("未读跳转按钮按主题切换底色并统一双下箭头和数字颜色", () => {
-    // 测试目标：验证预览与正式界面的未读跳转按钮按主题使用指定底色，箭头和数字统一使用指定颜色。
+  it("未读跳转在旧预览和潮汐中分别使用对应的主题和计数样式", () => {
+    // 测试目标：验证旧预览保留蓝色双箭头，正式界面的双箭头和计数徽标使用潮汐主题色。
     // 构造方法：读取预览 HTML、预览 CSS 和正式 CSS，检查按钮语义、双箭头路径及胶囊尺寸颜色。
-    // 输入数据：固定显示 1 条未读，按钮尺寸 57.6×25.6px；浅色白底、深色 #404040，前景色 #5B8DEF。
-    // 预期行为：按钮有可访问名称，两条向下折线和数字都使用 #5B8DEF。
+    // 输入数据：固定显示 1 条未读，按钮尺寸 57.6×25.6px；旧预览前景色 #5B8DEF，正式客户端使用 panel、accent 和 on-accent。
+    // 预期行为：预览保留原有名称和胶囊尺寸，正式版箭头使用强调色，徽标使用反色数字。
     const markup = html();
     const source = css();
     const appSource = appCss();
@@ -210,9 +214,7 @@ describe("authenticated preview visual contract", () => {
     const secondChevronStyle = cssRule(source, ".new-messages-button svg path:nth-child(2)");
     const countStyle = cssRule(source, ".new-messages-button span");
     const appStyle = cssRule(appSource, ".auth-new-messages-button");
-    const appDarkStyle = cssRule(appSource, '.auth-shell[data-auth-theme="dark"] .auth-new-messages-button');
-    const appFirstChevronStyle = cssRule(appSource, ".auth-new-messages-arrow path:first-child");
-    const appSecondChevronStyle = cssRule(appSource, ".auth-new-messages-arrow path:nth-child(2)");
+    const appArrowStyle = cssRule(appSource, ".auth-new-messages-arrow");
     const appCountStyle = cssRule(appSource, ".auth-new-messages-count");
     expect(button).toContain('aria-label="跳转到最新消息，1 条未读"');
     expect(button.match(/<path\b/g)).toHaveLength(2);
@@ -230,26 +232,28 @@ describe("authenticated preview visual contract", () => {
     expect(cssProperty(style, "right")).toBe("24px");
     expect(cssProperty(arrowStyle, "width")).toBe("15.2px");
     expect(cssProperty(arrowStyle, "stroke-width")).toBe("2.08");
-    expect(cssProperty(appStyle, "background")).toBe("#FFFFFF");
-    expect(cssProperty(appStyle, "border")).toBe("0");
-    expect(cssProperty(appDarkStyle, "background")).toBe("#404040");
-    expect(cssProperty(appDarkStyle, "border")).toBe("1px solid #45464a");
-    expect(cssProperty(appFirstChevronStyle, "stroke")).toBe("#5B8DEF");
-    expect(cssProperty(appSecondChevronStyle, "stroke")).toBe("#5B8DEF");
-    expect(cssProperty(appCountStyle, "color")).toBe("#5B8DEF");
+    expect(cssProperty(appStyle, "background")).toBe("var(--panel)");
+    expect(cssProperty(appStyle, "border")).toBe("1px solid var(--line)");
+    expect(cssProperty(appStyle, "color")).toBe("var(--accent)");
+    expect(cssProperty(appArrowStyle, "stroke")).toBe("currentColor");
+    expect(cssProperty(appCountStyle, "background")).toBe("var(--accent)");
+    expect(cssProperty(appCountStyle, "color")).toBe("var(--on-accent)");
+    expect(cssProperty(cssRule(appSource, ".tide-app"), "--panel")).toBe("#fff");
+    expect(cssProperty(cssRule(appSource, ".tide-app[data-theme=dark]"), "--panel")).toBe("#212327");
   });
 
-  it("chat-surface 浅色主题使用 #F5F5F5，深色主题保持原值", () => {
-    // 测试目标：验证所有复用 chat-surface 的聊天与联系人区域在浅色主题下统一使用新底色。
+  it("旧预览保留原色，潮汐的聊天背景随主题切换", () => {
+    // 测试目标：验证原有预览色板和潮汐正式客户端各自的聊天背景。
     // 构造方法：读取 Reference 和正式界面的主题 token 规则并对比浅色、深色取值。
-    // 输入数据：浅色 #F5F5F5，深色 #151515。
-    // 预期行为：两套界面的浅色 chat-surface 均为 #F5F5F5，深色 chat-surface 均保持 #151515。
+    // 输入数据：预览浅色 #F5F5F5、深色 #151515，正式版浅色白、深色石墨灰。
+    // 预期行为：预览保持原值，正式版 chat-surface 引用随主题切换的 paper。
     const previewSource = css();
     const appSource = appCss();
     expect(cssProperty(cssRule(previewSource, ":root"), "--chat-surface")).toBe("#F5F5F5");
     expect(cssProperty(cssRule(previewSource, ':root[data-theme="dark"]'), "--chat-surface")).toBe("#151515");
-    expect(cssProperty(cssRule(appSource, ".auth-shell"), "--chat-surface")).toBe("#F5F5F5");
-    expect(cssProperty(cssRule(appSource, '.auth-shell[data-auth-theme="dark"]'), "--chat-surface")).toBe("#151515");
+    expect(cssProperty(cssRule(appSource, ".auth-shell"), "--chat-surface")).toBe("var(--paper)");
+    expect(cssProperty(cssRule(appSource, ".tide-app"), "--paper")).toBe("#fff");
+    expect(cssProperty(cssRule(appSource, ".tide-app[data-theme=dark]"), "--paper")).toBe("#191a1d");
   });
 
   it("全局滚动条在亮暗主题与主流浏览器中使用统一视觉契约", () => {

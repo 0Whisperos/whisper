@@ -1,0 +1,81 @@
+@property --h-light {
+  syntax:"<number>";
+  inherits:true;
+  initial-value:0;
+}
+@keyframes harbor-dusk { from{--h-light:0} to{--h-light:1} }
+@keyframes harbor-dawn { from{--h-light:1} to{--h-light:0} }
+.harbor-scene[data-phase=night] { --h-light:1 }
+.harbor-scene[data-tween=true][data-phase=night] { animation:harbor-dusk 5.2s ease-in-out both }
+.harbor-scene[data-tween=true][data-phase=day] { animation:harbor-dawn 5.2s ease-in-out both }
+.harbor-scene {
+  --n:calc(var(--h-light)*100%);
+  --w:calc(min(2*var(--h-light), 2 - 2*var(--h-light))*100%);
+  --h-dawn:color-mix(in srgb,#70c8e2,#192446 var(--n));
+  --h-air:color-mix(in srgb,#aae3eb,#344b78 var(--n));
+  --h-haze:color-mix(in srgb,#fff1cd,#896786 var(--n));
+  --h-sun:color-mix(in srgb,#fff8c3,#ffed99 var(--w));
+  --h-cloud:color-mix(in srgb,color-mix(in srgb,#fffdf0,#435783 var(--n)),#ffe1bc var(--w));
+  --h-bird:color-mix(in srgb,#49849c,#90abc5 var(--n));
+  --h-far:color-mix(in srgb,color-mix(in srgb,#a4d2d6,#4b597b var(--n)),#baa6b3 var(--w));
+  --h-mid:color-mix(in srgb,color-mix(in srgb,#78b5c2,#324767 var(--n)),#91869e var(--w));
+  --h-sea:color-mix(in srgb,color-mix(in srgb,#53b7cb,#284979 var(--n)),#8a93b1 var(--w));
+  --h-tide:color-mix(in srgb,#98e4d6,#1b7583 var(--n));
+  --h-foam:color-mix(in srgb,#f0fff0,#77b9cb var(--n));
+  --h-glint:color-mix(in srgb,color-mix(in srgb,#fffbd8,#afc7ea var(--n)),#ffcb95 var(--w));
+  --h-inlet:color-mix(in srgb,#669ca9,#24405f var(--n));
+  --h-distant:color-mix(in srgb,#507f95,#1f344e var(--n));
+  --h-roof:color-mix(in srgb,#ea6842,#ad5347 var(--n));
+  --h-house:color-mix(in srgb,#fffae1,#a6b1bb var(--n));
+  --h-shade:color-mix(in srgb,#ced6c8,#627d90 var(--n));
+  --h-pane:color-mix(in srgb,#315461,#ffda85 var(--n));
+  --h-grass:color-mix(in srgb,#94be80,#326866 var(--n));
+  --h-foliage:color-mix(in srgb,#529775,#1a494e var(--n));
+  --h-rock:color-mix(in srgb,#427b78,#203951 var(--n));
+  --h-inky:color-mix(in srgb,#265262,#10283e var(--n));
+  --h-rail:color-mix(in srgb,#faffeb,#608598 var(--n));
+  --h-rail-side:color-mix(in srgb,#7bb6b3,#224254 var(--n));
+  --h-sand:color-mix(in srgb,color-mix(in srgb,#f7e9cb,#719ab1 var(--n)),#edc4b1 var(--w));
+  --h-mist:color-mix(in srgb,color-mix(in srgb,#fbf5e5,#b9d6e1 var(--n)),#ecdbd2 var(--w));
+  --h-hud:#193240;
+  --h-ink:color-mix(in srgb,#173a46,#ecf7ff clamp(0%,(var(--h-light) - .52)*20000%,100%));
+  --h-accent:color-mix(in srgb,#045458,#76e1dc clamp(0%,(var(--h-light) - .52)*20000%,100%));
+}
+[data-theme=dark] .harbor-scene {
+  --h-sand:color-mix(in srgb,color-mix(in srgb,#526779,#203953 var(--n)),#845f65 var(--w));
+  --h-mist:color-mix(in srgb,color-mix(in srgb,#374555,#22384c var(--n)),#4d4654 var(--w));
+  --h-hud:#f0fbff;
+}
+.harbor-scene .log-game .log-landscape {
+  background:linear-gradient(to bottom,color-mix(in srgb,var(--h-dawn),#88769b var(--w)) 0%,
+    color-mix(in srgb,var(--h-air),#f4aa89 var(--w)) 41%,
+    color-mix(in srgb,var(--h-haze),#ffda94 var(--w)) 75%);
+}
+.harbor-moon { opacity:clamp(0,(var(--h-light) - .56)*4.5,1); transform:translate(calc((var(--h-light) - 1)*25px),calc((1 - var(--h-light))*155px)) }
+.harbor-sun { opacity:clamp(0,(.66 - var(--h-light))*6,1); transform:translate(calc(var(--h-light)*25px),calc(var(--h-light)*95px)) }
+.harbor-lights { opacity:clamp(0,(var(--h-light) - .42)*2.1,1) }
+.harbor-beam { opacity:clamp(0,(var(--h-light) - .53)*2.3,1); transform-origin:0 -52px; animation:harbor-beam 7s ease-in-out infinite alternate }
+.harbor-wink { animation:harbor-wink 3.2s steps(4) infinite alternate }
+.harbor-ripple { transform:translateX(calc(198px + var(--h-light)*25px + clamp(0px,(var(--h-light) - .53)*350px,53px))); animation:harbor-wink 2.8s steps(7) infinite alternate }
+.harbor-cloud { animation:harbor-cloud 31s ease-in-out infinite alternate }
+.harbor-gulls { opacity:calc(1 - var(--h-light)); animation:harbor-gulls 17s ease-in-out infinite alternate }
+.harbor-waves { animation:harbor-waves 4s ease-in-out infinite alternate }
+.harbor-yachts { animation:harbor-yacht 8s ease-in-out infinite alternate }
+.harbor-scene:not([data-motion=reduced]) .harbor-ridge.far { transform:translateX(var(--harbor-far,0)) }
+.harbor-scene:not([data-motion=reduced]) .harbor-ridge.near { transform:translateX(var(--harbor-near,0)) }
+
+@keyframes harbor-wink {0%,8%{opacity:.95} 83%,100%{opacity:.45}}
+@keyframes harbor-beam {from{transform:rotate(-11deg)} to{transform:rotate(9deg)}}
+@keyframes harbor-cloud {from{translate:-10px 0} to{translate:18px 0}}
+@keyframes harbor-gulls {0%{translate:14px 3px} 40%{translate:0 -5px} 100%{translate:-27px 2px}}
+@keyframes harbor-waves {from{translate:0 0}to{translate:5px 1px}}
+@keyframes harbor-yacht {0%{translate:0 1px}50%{translate:5px -1px}100%{translate:10px 1px}}
+
+.harbor-scene[data-motion=paused],
+.harbor-scene[data-motion=paused] .harbor-art *,
+.harbor-scene[data-motion=paused] .log-game[data-run=ready] *,
+.harbor-scene[data-motion=paused] .harbor-tufts {
+  animation-play-state:paused!important;
+}
+.harbor-scene[data-motion=reduced],
+.harbor-scene[data-motion=reduced] * {animation:none!important}

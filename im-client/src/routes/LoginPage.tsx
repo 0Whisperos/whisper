@@ -1,4 +1,6 @@
 import { useRef, useState } from "react";
+import { ArrowRight } from "lucide-react";
+import "../features/login/components/login.css";
 
 import { DinoGamePanel } from "../features/login/components/DinoGamePanel";
 import { LoginPanel } from "../features/login/components/LoginPanel";
@@ -41,13 +43,24 @@ export function LoginPage({
   };
 
   return (
-    <main className="app-shell">
+    <main className="log-page">
       <DinoGamePanel
         onControllerReady={(controller) => {
           pauseGameRef.current = controller.pause;
         }}
       />
-      {mode === "login" ? (
+      {registrationSuccessAccount ? (
+        <div className="log-access">
+          <section className="log-success" role="dialog" aria-labelledby="register-success-title">
+            <h1 id="register-success-title">注册成功</h1>
+            <p>请记住你的 Whisper 账号</p>
+            <strong>{registrationSuccessAccount}</strong>
+            <button className="log-primary" type="button" autoFocus onClick={handleReturnToLogin}>
+              去登录 <ArrowRight size={18} />
+            </button>
+          </section>
+        </div>
+      ) : mode === "login" ? (
         <LoginPanel
           savedUsers={savedUsers}
           credentialWarning={credentialWarning}
@@ -71,24 +84,6 @@ export function LoginPage({
           onPauseGame={() => pauseGameRef.current()}
         />
       )}
-      {registrationSuccessAccount ? (
-        <div className="register-success-dialog-backdrop">
-          <section
-            className="register-success-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="register-success-title"
-          >
-            <h2 id="register-success-title">注册成功</h2>
-            <p>你的账号是：</p>
-            <strong>{registrationSuccessAccount}</strong>
-            <p>请记住账号，然后使用它登录。</p>
-            <button className="login-button" type="button" onClick={handleReturnToLogin}>
-              去登录
-            </button>
-          </section>
-        </div>
-      ) : null}
     </main>
   );
 }

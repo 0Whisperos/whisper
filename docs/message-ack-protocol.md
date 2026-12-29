@@ -284,6 +284,26 @@
 
 这些字段读取 `conversations.last_seq` 和现有成员游标，不引入新的游标。客户端先展示最近历史，再从当前用户的 `delivered_seq + 1` 用现有 `from_seq` 分页补齐到连续位置；确认没有序号缺口后才发送 `delivered_ack`。接收实时消息时，客户端也只推进连续送达位置。发送方用 `peer_delivered_seq` 与 `peer_read_seq` 按 `conversation_seq` 渲染送达和已读状态。
 
+## 查询私聊未读数量
+
+`GET /v1/conversations/unread-counts` 使用 `Authorization: Bearer <access_token>` 查询当前用户的有效好友私聊。省略筛选参数时返回全部可见会话。定向查询可重复传入 `conversation_id`，例如 `GET /v1/conversations/unread-counts?conversation_id=4&conversation_id=5`。
+
+```json
+{
+  "conversations": [
+    { "conversation_id": 4, "unread_count": 2 },
+    { "conversation_id": 5, "unread_count": 0 }
+  ]
+}
+```
+
+- 返回范围与好友列表一致。双方须为同一 `direct` 会话的有效成员，当前用户到对方的好友关系须为 `active`。同一对好友有多个有效私聊时，先取最小会话 ID，再应用筛选条件。
+- 统计对方发送、`conversation_seq` 大于当前用户 `read_seq` 且 `recalled_at` 为空的消息条数。缺少游标时按 0 处理。本人消息和已撤回消息均不计入，因此不能用 `last_seq - read_seq` 代替。
+- 有效会话即使未读为 0 也会返回。重复 ID 合并，不存在或不可见的会话直接省略。无匹配项时返回 HTTP 200 和 `{"conversations":[]}`。响应只含会话 ID 和未读数，不含会话摘要、正文、时间或游标，不推进送达和已读位置。
+- `conversation_id` 必须为十进制正整数，范围为 `uint64`。空值、0、非法格式、溢出或错误的 URL 编码返回 HTTP 400 `invalid_request`，不会退回全量查询。缺少有效凭证或凭证过期返回 HTTP 401（`invalid_token` 或 `token_expired`）。成功响应带有 `Cache-Control: private, no-store`。
+
+该接口由 `im-api` 按现有消息和成员游标实时计算，无需新增计数表或更改 WebSocket 回执协议。旧版 `im-api` 可能返回 HTTP 404，表示计数暂不可用，不能据此将未读数清零。原有历史分页和回执接口保持兼容。
+
 ## `delivered_ack` 请求与响应
 
 `delivered_ack` 表示客户端已经连续收到某个会话的消息到哪里。它确认的是消息到达客户端，不表示用户已经阅读。

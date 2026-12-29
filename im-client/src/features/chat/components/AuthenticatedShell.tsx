@@ -8,19 +8,19 @@ import { useChatComposer } from "../hooks/useChatComposer";
 import { useChatLayout } from "../hooks/useChatLayout";
 import type { ChatScrollPositions } from "../hooks/useChatMessageScroll";
 import { useChatWorkspace } from "../hooks/useChatWorkspace";
-import { useThemeMode } from "../hooks/useThemeMode";
+import { useAppearance } from "../../../shared/ui/Appearance";
 import { useAvatarObjectUrl } from "../hooks/useAvatarObjectUrl";
 import type { useFriendRequests } from "../hooks/useFriendRequests";
 import { AvatarResourceCache } from "../avatarResourceCache";
 import { AttachmentResourceCache } from "../attachmentResourceCache";
 import type { EditableSelfProfile } from "../types";
 import { AccountMenu } from "./AccountMenu";
-import { BottomNav } from "./BottomNav";
+import { PeerAvatarProvider } from "./PeerAvatar";
+import { HarborCourier } from "../../login/game/harbor/HarborCourier";
 import { ChatPanel } from "./ChatPanel";
 import { ContactsPanel } from "./ContactsPanel";
 import { ConversationDetailPanel } from "./ConversationDetailPanel";
 import { FunctionRail } from "./FunctionRail";
-import { IconSprite } from "./ui";
 import { ProfileEditor } from "./ProfileEditor";
 import { SessionPanel } from "./SessionPanel";
 import { ForwardMessageDialog } from "./ForwardMessageDialog";
@@ -29,6 +29,8 @@ import { useMessageForwarding } from "../hooks/useMessageForwarding";
 import type { ForwardMessageBody } from "../messageForwarding";
 
 interface AuthenticatedShellProps {
+  initialConversationId?: number;
+  onConversationChange?: (id: number) => void;
   onRecallMessage?: (message: ChatMessage) => void;
   pendingRecallIds?: Set<string>;
   recallFeedback?: string;
@@ -64,6 +66,7 @@ interface AuthenticatedShellProps {
 }
 
 export function AuthenticatedShell({
+  initialConversationId, onConversationChange,
   onRecallMessage, pendingRecallIds, recallFeedback, recallSyncError, onRetryRecallSync, onReplyTargetsChange,
   data,
   connectionLabel,
@@ -92,7 +95,8 @@ export function AuthenticatedShell({
   attachmentResourceCache,
   onSaveProfile,
 }: AuthenticatedShellProps) {
-  const workspace = useChatWorkspace(data);
+  const workspace = useChatWorkspace(data, initialConversationId);
+  useEffect(() => { onConversationChange?.(workspace.activeConversationId); }, [onConversationChange, workspace.activeConversationId]);
   const forwarding = useMessageForwarding({ data, apiBaseUrl, accessToken, canSendMessages,
     sendMessage: onForwardMessage, retryMessage: onRetryMessage });
   const forwardRestoreFocusRef = useRef<(() => void) | null>(null);
@@ -101,7 +105,8 @@ export function AuthenticatedShell({
   const { drafts } = composer;
   useEffect(() => { onReplyTargetsChange?.(drafts.replyTargets); }, [drafts.replyTargets, onReplyTargetsChange]);
   const layout = useChatLayout();
-  const theme = useThemeMode();
+  const [collapsed, setCollapsed] = useState(false);
+  const theme = useAppearance();
   const fallbackAvatarCacheRef = useRef<AvatarResourceCache | null>(null);
   if (!fallbackAvatarCacheRef.current) {
     fallbackAvatarCacheRef.current = new AvatarResourceCache();
@@ -156,7 +161,7 @@ export function AuthenticatedShell({
     setIsAccountMenuOpen(false);
     if (returnFocus) {
       const fallback = window.innerWidth < 680 ? mobileAccountTriggerRef.current : desktopAccountTriggerRef.current;
-      window.setTimeout(() => (fallback ?? lastAccountTriggerRef.current)?.focus(), 0);
+      window.setTimeout(() => (lastAccountTriggerRef.current ?? fallback)?.focus(), 0);
     }
   };
 
@@ -195,6 +200,7 @@ export function AuthenticatedShell({
       if (
         isAccountMenuOpen
         && !accountMenuRef.current?.contains(target)
+        && !lastAccountTriggerRef.current?.contains(target)
         && !desktopAccountTriggerRef.current?.contains(target)
         && !mobileAccountTriggerRef.current?.contains(target)
       ) {
@@ -233,6 +239,7 @@ export function AuthenticatedShell({
   }, [isAccountMenuOpen, isDetailOpen, isProfileEditorOpen]);
 
   const handleSelectView = (nextView: "messages" | "contacts") => {
+    setCollapsed(false);
     setIsAccountMenuOpen(false);
     setIsDetailOpen(false);
     workspace.setView(nextView);
@@ -244,30 +251,32 @@ export function AuthenticatedShell({
     }
   };
 
+  const rail = {
+    self: selfProfile, view: workspace.view, isAccountMenuOpen, onOpenAccountMenu: openAccountMenu,
+    onSelectView: handleSelectView, pending: friendRequests.pendingCount,
+    unread: data.sessions.reduce((total, session) => total + (session.unread ?? 0), 0),
+    dark: theme.appliedTheme === "dark",
+    onTheme: () => theme.setThemeMode(theme.appliedTheme === "dark" ? "light" : "dark"),
+  };
   return (
+    <PeerAvatarProvider apiBaseUrl={apiBaseUrl} accessToken={accessToken} userId={data.self.userId}>
     <main
       className="auth-shell"
       data-view={workspace.view}
+      data-collapsed={collapsed && !!workspace.activeConversation}
       data-mobile-panel={workspace.mobilePanel}
       data-rail-expanded={layout.railExpanded}
       data-auth-theme={theme.appliedTheme}
       style={layout.style}
     >
-      <IconSprite />
-      <FunctionRail
-        self={selfProfile}
-        view={workspace.view}
-        accountButtonRef={desktopAccountTriggerRef}
-        isAccountMenuOpen={isAccountMenuOpen}
-        onOpenAccountMenu={openAccountMenu}
-        onSelectView={handleSelectView}
-        onToolPreview={(name) => showToolPreview(name)}
-      />
+      <FunctionRail {...rail} accountButtonRef={desktopAccountTriggerRef}/>
       <div className="auth-layout-resizer auth-rail-resizer" aria-label="调整功能栏宽度" {...layout.resizerProps("rail")} />
       <SessionPanel
         sessions={data.sessions}
+        onRevealList={() => { setCollapsed(false); workspace.returnToSessions(); }}
         activeConversationId={workspace.activeConversationId}
-        statusMessage={workspace.statusMessages.session}
+        conversations={data.conversations}
+        visible={workspace.view === "messages"}
         onSelectConversation={workspace.selectConversation}
         onToolPreview={(name) => showToolPreview(name, "session")}
       />
@@ -276,6 +285,8 @@ export function AuthenticatedShell({
         <>
           <ChatPanel
             conversation={workspace.activeConversation}
+            onToggleList={() => setCollapsed(value => !value)}
+            listCollapsed={collapsed}
             scrollPositions={scrollPositions}
             scrollVisibilityKey={`${workspace.view}:${workspace.mobilePanel}`}
             self={selfProfile}
@@ -316,16 +327,22 @@ export function AuthenticatedShell({
             userId={data.self.userId}
             attachmentResourceCache={attachmentResourceCache}
             onRetryMessage={onRetryMessage}
-            onReadThrough={onReadAck}
+            onReadThrough={workspace.view === "messages" ? onReadAck : undefined}
+            resizeProps={layout.resizerProps("composer")}
           />
-          <div className="auth-layout-resizer auth-composer-resizer" aria-label="调整消息输入区高度" {...layout.resizerProps("composer")} />
         </>
       ) : (
-        <div className="auth-empty-chat-region" aria-label="空白聊天区域" />
+        <div className="auth-empty-chat-region" aria-label="空白聊天区域">
+          <div aria-hidden="true"><HarborCourier /></div>
+          <p>{data.sessions.length ? "选择一个会话开始聊天" : "添加好友，开启第一段对话"}</p>
+          {!canSendMessages && <small>{connectionLabel}</small>}
+        </div>
       )}
       <ContactsPanel
         hidden={workspace.view !== "contacts"}
         contacts={data.contacts}
+        conversations={data.conversations}
+        attachmentResourceCache={attachmentResourceCache}
         sections={data.contactSections}
         activeContact={workspace.activeContact}
         activeContactId={workspace.activeContactId}
@@ -341,6 +358,8 @@ export function AuthenticatedShell({
         accessToken={accessToken}
       />
       <ConversationDetailPanel
+        contact={data.contacts.find(contact => contact.conversationId === workspace.activeConversationId)}
+        onProfile={(id) => { handleSelectView("contacts"); workspace.selectContact(id); }}
         panelRef={detailPanelRef}
         hidden={!isDetailOpen}
         onToolPreview={(name) => showToolPreview(name, "chat")}
@@ -362,14 +381,10 @@ export function AuthenticatedShell({
         onSelectTarget={forwarding.selectTarget} onSubmit={forwarding.submit} onRetry={forwarding.retry} onClose={forwarding.close}
         onRestoreFocus={() => forwardRestoreFocusRef.current?.()} /> : null}
       {forwarding.feedback ? <p className="auth-forward-feedback" role="status">{forwarding.feedback}</p> : null}
-      <BottomNav
-        view={workspace.view}
-        accountButtonRef={mobileAccountTriggerRef}
-        isAccountMenuOpen={isAccountMenuOpen}
-        onSelectView={handleSelectView}
-        onOpenAccountMenu={openAccountMenu}
-      />
+      <FunctionRail {...rail} bottom accountButtonRef={mobileAccountTriggerRef}/>
+      {workspace.notice > 0 && <div key={workspace.notice} className="auth-notice" role="status">这个还未实现</div>}
     </main>
+    </PeerAvatarProvider>
   );
 }
 

@@ -53,6 +53,22 @@ describe("friend request HTTP API", () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 404 }));
     await expect(searchUserByAccount("https://api.test", "token", "missing")).resolves.toBeNull();
   });
+
+  it("distinguishes an existing friendship from a pending application on HTTP 409", async () => {
+    // 测试目标：区分关系已建立与申请待处理，继续兼容旧错误码和空的冲突响应。
+    // 构造方法：依次模拟同一账号提交申请收到四种 409 响应，检查业务错误码。
+    // 输入数据：already_friends、friend_request_pending、旧版 request_pending 和空响应。
+    // 预期行为：首个结果单独标记为已是好友，后三个均映射为待处理申请。
+    const submit = () => createFriendRequest("https://api.test", "token", "00100002", "");
+    fetchMock.mockResolvedValueOnce(Response.json({ error_code: "already_friends" }, { status: 409 }))
+      .mockResolvedValueOnce(Response.json({ error_code: "friend_request_pending" }, { status: 409 }))
+      .mockResolvedValueOnce(Response.json({ error_code: "request_pending" }, { status: 409 }))
+      .mockResolvedValueOnce(new Response(null, { status: 409 }));
+    await expect(submit()).rejects.toMatchObject({ code: "already_friends" });
+    await expect(submit()).rejects.toMatchObject({ code: "friend_request_pending" });
+    await expect(submit()).rejects.toMatchObject({ code: "friend_request_pending" });
+    await expect(submit()).rejects.toMatchObject({ code: "friend_request_pending" });
+  });
 });
 
 function profile(userId: number, account: string) {

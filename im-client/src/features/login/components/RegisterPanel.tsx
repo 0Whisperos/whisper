@@ -1,5 +1,7 @@
 import type { FormEvent } from "react";
 
+import { ArrowLeft, ArrowRight, LoaderCircle } from "lucide-react";
+import { PasswordField } from "./PasswordField";
 import { useRegisterForm } from "../hooks/useRegisterForm";
 
 interface RegisterPanelProps {
@@ -23,6 +25,7 @@ export function RegisterPanel({ onRegister, onBackToLogin, onPauseGame }: Regist
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isSubmitting) return;
     onPauseGame();
     await submit();
   };
@@ -33,72 +36,29 @@ export function RegisterPanel({ onRegister, onBackToLogin, onPauseGame }: Regist
   };
 
   return (
-    <section
-      className="login-panel"
-      aria-label="注册区域"
-      data-register-panel
-      onPointerDown={onPauseGame}
-      onFocus={onPauseGame}
-      onInput={onPauseGame}
-    >
-      <div className="login-card">
-        <div className="brand-row">
-          <div className="brand-mark" aria-hidden="true">W</div>
-          <div className="brand-name">Whisper</div>
+    <section className="log-access" aria-label="注册区域" data-register-panel
+      onPointerDown={onPauseGame} onFocus={onPauseGame} onInput={onPauseGame}>
+      <div className="log-sheet" data-page="register">
+        <div className="log-intro">
+          <h1>创建账号</h1>
+          <button className="log-link" type="button" disabled={isSubmitting} onClick={handleBackToLogin}>
+            <ArrowLeft size={14} />返回登录
+          </button>
         </div>
-
-        <h1 className="login-title">注册</h1>
-        <p className="login-subtitle">创建账号，开始使用 Whisper。</p>
-
-        <form className="login-form" data-register-form onSubmit={handleSubmit}>
-          <div className="field">
-            <label htmlFor="nickname">昵称</label>
-            <input
-              id="nickname"
-              name="nickname"
-              type="text"
-              autoComplete="nickname"
-              placeholder="请输入昵称"
-              value={nickname}
-              onChange={(event) => setNickname(event.target.value)}
-            />
-          </div>
-
-          <div className="field">
-            <label htmlFor="register-password">密码</label>
-            <input
-              id="register-password"
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              placeholder="请输入密码"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-          </div>
-
-          <div className="field">
-            <label htmlFor="register-password-confirm">确认密码</label>
-            <input
-              id="register-password-confirm"
-              name="password-confirm"
-              type="password"
-              autoComplete="new-password"
-              placeholder="请再次输入密码"
-              value={confirmPassword}
-              onChange={(event) => setConfirmPassword(event.target.value)}
-            />
-          </div>
-
-          <div className="form-actions register-actions">
-            <button className="register-link" type="button" onClick={handleBackToLogin}>
-              返回登录
-            </button>
-            <button className="login-button" type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "注册中..." : "注册"}
-            </button>
-          </div>
-          {errorMessage ? <p className="login-error" role="alert">{errorMessage}</p> : null}
+        <form className="log-form" data-register-form onSubmit={handleSubmit}>
+          <label className="log-field">
+            昵称
+            <span className="log-field-inner">
+              <input id="nickname" name="nickname" type="text" autoComplete="nickname" disabled={isSubmitting}
+                placeholder="最多 15 个字符" value={nickname} onChange={event => setNickname(event.target.value)} />
+            </span>
+          </label>
+          <PasswordField value={password} onChange={setPassword} confirmation={confirmPassword}
+            onConfirm={setConfirmPassword} disabled={isSubmitting} />
+          <button className="log-primary" type="submit" disabled={isSubmitting}>
+            {isSubmitting ? <><LoaderCircle size={17} className="log-spin" />注册中...</> : <>注册<ArrowRight size={18} /></>}
+          </button>
+          {errorMessage && <p className="log-feedback" role="alert">{errorMessage}</p>}
         </form>
       </div>
     </section>

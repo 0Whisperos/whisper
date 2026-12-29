@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, type ComponentProps } from "react";
+import { PanelLeft, ChevronDown } from "lucide-react";
+import { useVisibleRead } from "../hooks/useVisibleRead";
+import { PeerAvatar } from "./PeerAvatar";
+import { TimelineRow } from "./TimelineRow";
 
 import type { ChatApiError } from "../api";
 import type { ChatConversation, ChatMessage, ChatReplyTarget, ChatSelfProfile } from "../types";
-import { formatHoverMessageTime, isCompactMessage } from "../hooks/messageTimeline";
-import { Avatar, Icon, IconButton } from "./ui";
+import { Avatar, IconButton } from "./ui";
 import { Composer, type ComposerHandle } from "./Composer";
 import type { ChatDraftBlock, DraftImageBlock } from "../hooks/useChatDrafts";
 import { AttachmentResourceCache } from "../attachmentResourceCache";
@@ -19,6 +22,9 @@ import { ContextMenu } from "../../../shared/ui/ContextMenu";
 const EMPTY_DRAFT_BLOCKS: ChatDraftBlock[] = [{ type: "text", id: "text-0", text: "" }];
 
 interface ChatPanelProps {
+  resizeProps?: ComponentProps<"div">;
+  onToggleList?: () => void;
+  listCollapsed?: boolean;
   onRecallMessage?: (message: ChatMessage) => void;
   pendingRecallIds?: Set<string>;
   recallFeedback?: string;
@@ -63,7 +69,7 @@ interface ChatPanelProps {
 
 export function ChatPanel({
   onRecallMessage, pendingRecallIds, recallFeedback, recallSyncError, onRetryRecallSync,
-  conversation,
+  conversation, resizeProps, onToggleList, listCollapsed,
   self,
   connectionLabel,
   draft,
@@ -101,7 +107,7 @@ export function ChatPanel({
   });
   const composerRef = useRef<ComposerHandle | null>(null);
   const replyNavigation = useReplyNavigation(conversation, messageListRef);
-  const [hoveredMessageKey, setHoveredMessageKey] = useState<string | null>(null);
+  const peer = conversation.type === "direct" && Object.values(conversation.participants)[0];
   const unreadCount = unreadIncomingCount(conversation, self.userId);
   const { imageResources, imageFailures, imageContext, resolvedAttachmentCache, retryImage, recoverImage } =
     useChatImageResources(conversation, apiBaseUrl, accessToken, userId, attachmentResourceCache);
@@ -109,39 +115,24 @@ export function ChatPanel({
     onSelectReply(target); composerRef.current?.focus();
   }, (message) => { onForwardMessage?.(message, () => composerRef.current?.focus()); }, onRecallMessage, pendingRecallIds);
 
-  useEffect(() => {
-    const list = messageListRef.current;
-    if (!list || typeof IntersectionObserver === "undefined" || !onReadThrough) {
-      return;
-    }
-    const observer = new IntersectionObserver((entries) => {
-      const visibleSeqs = entries
-        .filter((entry) => entry.isIntersecting)
-        .map((entry) => Number((entry.target as HTMLElement).dataset.conversationSeq))
-        .filter(Number.isFinite);
-      if (visibleSeqs.length > 0) {
-        onReadThrough(conversation.conversationId, Math.max(...visibleSeqs));
-      }
-    }, { root: list, threshold: 0.5 });
-    list.querySelectorAll<HTMLElement>("[data-conversation-seq]").forEach((message) => observer.observe(message));
-    return () => observer.disconnect();
-  }, [conversation.conversationId, conversation.messages, onReadThrough]);
+  useVisibleRead(messageListRef, conversation, onReadThrough, scrollVisibilityKey);
 
   return (
     <section className="auth-chat-panel" aria-label="聊天详情">
       <header className="auth-chat-head">
         <IconButton icon="back" label="返回会话" className="auth-back-button" onClick={onReturnToSessions} />
+        {onToggleList && <button className="chat-fold" aria-label={listCollapsed ? "展开会话列表" : "收起会话列表"} onClick={onToggleList}><PanelLeft size={17}/></button>}
         <div className="auth-chat-identity">
-          <Avatar avatar={conversation.avatar} tone={conversation.tone} className="auth-chat-avatar" />
+          {peer ? <PeerAvatar profile={peer} className="auth-chat-avatar" /> :
+            <Avatar avatar={conversation.avatar} tone={conversation.tone} className="auth-chat-avatar" />}
           <div>
-            <h1>{conversation.name}</h1>
-            <p>{conversation.status} · {connectionLabel}</p>
+            <h1><button onClick={event=>onOpenDetail(event.currentTarget)}><span>{conversation.name}</span><ChevronDown size={14}/></button></h1>
+            <p title={connectionLabel}>{connectionLabel.startsWith("聊天连接在线") ?
+              <><i/>{conversation.type === "group" ? conversation.status : "已连接"}</> : connectionLabel}</p>
           </div>
         </div>
         <div className="auth-chat-tools" aria-label="会话工具">
           <IconButton icon="search" label="搜索聊天记录" onClick={() => onToolPreview("搜索聊天记录")} />
-          <IconButton icon="voice" label="发起语音通话" onClick={() => onToolPreview("语音通话")} />
-          <IconButton icon="video" label="发起视频通话" onClick={() => onToolPreview("视频通话")} />
           <IconButton
             icon="info"
             label="会话详情"
@@ -157,83 +148,23 @@ export function ChatPanel({
         {conversation.messages.length === 0 && !isHistoryLoading && !historyError ? (
           <p className="auth-empty-state">暂无聊天记录</p>
         ) : null}
-        {conversation.messages.map((message, index) => {
-          const profile = message.senderUserId === self.userId ? self : conversation.participants[message.senderUserId];
-          const isSelf = message.senderUserId === self.userId;
-          if (message.recalledAt) return (
-            <div key={message.localKey} className="auth-message-group">
-              <article
-                data-message-key={message.localKey}
-                data-conversation-seq={message.conversationSeq ?? undefined}
-                className={`auth-message-recalled ${replyNavigation.highlightedKey === message.localKey ? "is-reply-target" : ""}`}
-              >
-                {isSelf ? "你撤回了一条消息" : `${profile?.name ?? "对方"}撤回了一条消息`}
-              </article>
-            </div>
-          );
-          const previous = conversation.messages[index - 1];
-          const compact = isCompactMessage(previous, message);
-          const hoverTime = formatHoverMessageTime(message.createdAt ?? message.clientSentAt, !compact);
-          return (
-            <div key={message.localKey} className="auth-message-group">
-              {message.showTime ? <time className="auth-message-time">{message.displayTime}</time> : null}
-              <article
-                data-message-key={message.localKey}
-                data-conversation-seq={message.conversationSeq ?? undefined}
-                className={`auth-message-row ${isSelf ? "self" : ""} ${compact ? "compact" : ""} ${replyNavigation.highlightedKey === message.localKey ? "is-reply-target" : ""}`}
-              >
-                <Avatar avatar={profile?.avatar ?? "?"} tone={profile?.tone ?? "gray"} imageUrl={isSelf ? self.avatarImageUrl : undefined} className="auth-message-avatar" />
-                <div className={`auth-message-body ${message.receipt ? "has-receipt" : ""}`}>
-                  {!isSelf && conversation.type === "group" && !compact ? <small className="auth-message-sender">{profile?.name}</small> : null}
-                  <div
-                    className={`auth-message-bubble-line ${isSelf ? "self" : ""}`}
-                    onMouseEnter={() => setHoveredMessageKey(message.localKey)}
-                    onMouseLeave={() => setHoveredMessageKey(null)}
-                  >
-                    {hoveredMessageKey === message.localKey && compact && hoverTime ? (
-                      <time className={`auth-message-side-time ${isSelf ? "right" : "left"}`} dateTime={message.createdAt ?? message.clientSentAt}>
-                        {hoverTime}
-                      </time>
-                    ) : null}
-                    <div className="auth-message-bubble-wrap">
-                      {hoveredMessageKey === message.localKey && !compact && hoverTime ? (
-                        <time className="auth-message-hover-time" dateTime={message.createdAt ?? message.clientSentAt}>
-                          {hoverTime}
-                        </time>
-                      ) : null}
-                      <ChatMessageBubble message={message} conversation={conversation} self={self}
-                        imageContext={imageContext} imageResources={imageResources} imageFailures={imageFailures}
-                        onMessageMenu={interactions.openMessageMenu} onImageMenu={interactions.openImageMenu}
-                        onCloseMenu={interactions.closeMenu} onOpenImage={interactions.openImage}
-                        onImageLayout={handleLayoutChange} onRecoverImage={recoverImage} onRetryImage={retryImage}
-                        onLocateReply={replyNavigation.locateReply} />
-                    </div>
-                  </div>
-                  {message.receipt ? (
-                    <footer className="auth-message-footer">
-                      <span className={`auth-message-receipt ${message.receipt === "已读" ? "is-read" : "is-pending"}`} aria-label={message.receipt}>
-                        {message.receipt === "已读" ? <Icon name="check" /> : null}
-                      </span>
-                    </footer>
-                  ) : null}
-                  {isSelf && message.localStatus === "sending" ? (
-                    <footer className="auth-message-footer">
-                      <span className="auth-message-status" aria-label="发送中">发送中</span>
-                    </footer>
-                  ) : null}
-                  {isSelf && message.localStatus === "failed" ? (
-                    <footer className="auth-message-footer">
-                      <span className="auth-message-status" aria-label="发送失败">发送失败</span>
-                      <button type="button" className="auth-message-retry" onClick={() => onRetryMessage(message.clientMessageId)}>重试</button>
-                    </footer>
-                  ) : null}
-                </div>
-              </article>
-            </div>
-          );
-        })}
+        {conversation.messages.map((message, index) => (
+          <TimelineRow key={message.localKey} message={message} previous={conversation.messages[index - 1]}
+            conversation={conversation} self={self} highlighted={replyNavigation.highlightedKey === message.localKey}
+            onDate={() => onToolPreview("按日期浏览")} onRetry={onRetryMessage}
+            onMenu={interactions.openMessageMenu} onReply={target => { onSelectReply(target); composerRef.current?.focus(); }}>
+            <ChatMessageBubble message={message} conversation={conversation} self={self}
+              imageContext={imageContext} imageResources={imageResources} imageFailures={imageFailures}
+              onMessageMenu={interactions.openMessageMenu} onImageMenu={interactions.openImageMenu}
+              onCloseMenu={interactions.closeMenu} onOpenImage={interactions.openImage}
+              onImageLayout={handleLayoutChange} onRecoverImage={recoverImage} onRetryImage={retryImage}
+              onLocateReply={replyNavigation.locateReply} />
+          </TimelineRow>
+        ))}
       </section>
       <div className="auth-chat-footer">
+        {resizeProps && <div className="auth-layout-resizer auth-composer-resizer" aria-label="调整消息输入区高度" {...resizeProps}/>}
+
         {recallFeedback ? <p role="status" className="auth-chat-interaction-error">{recallFeedback}</p> : null}
         {recallSyncError ? <div role="alert" className="auth-panel-error"><span>{recallSyncError}</span>
           <button type="button" onClick={onRetryRecallSync}>重试状态校准</button></div> : null}
@@ -286,7 +217,7 @@ export function ChatPanel({
 function unreadIncomingCount(conversation: ChatConversation, selfUserId: number): number {
   const readSeq = conversation.readSeq ?? 0;
   return conversation.messages.filter((message) => (
-    message.senderUserId !== selfUserId
+    !message.recalledAt && message.senderUserId !== selfUserId
     && message.conversationSeq !== null
     && message.conversationSeq > readSeq
   )).length;

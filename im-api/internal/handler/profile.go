@@ -44,11 +44,46 @@ func AuthorizeAvatarDownload(context *gin.Context) {
 	if writeError(context, err, profileErrorMappings...) {
 		return
 	}
-	context.JSON(http.StatusOK, response.AvatarDownloadAuthorization{
+	context.JSON(http.StatusOK, avatarDownloadResponse(authorization))
+}
+
+func avatarDownloadResponse(authorization profile.DownloadAuthorization) response.AvatarDownloadAuthorization {
+	return response.AvatarDownloadAuthorization{
 		ObjectKey:   authorization.ObjectKey,
 		DownloadURL: authorization.URL,
 		ExpiresAt:   authorization.ExpiresAt,
-	})
+	}
+}
+
+var authorizeAvatarDownloads = profile.AuthorizeAvatarDownloads
+
+func AuthorizeAvatarDownloads(c *gin.Context) {
+	userID, ok := middleware.UserID(c)
+	if !ok {
+		writeProfileUnauthorized(c)
+		return
+	}
+	var payload request.AvatarDownloads
+	// Even the maximum 50 keys of 255 escaped Unicode characters fit this bound.
+	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 192<<10)
+	if err := c.ShouldBindJSON(&payload); err != nil {
+		writeError(c, profile.ErrInvalidAvatarBatch, profileErrorMappings...)
+		return
+	}
+	targets := make([]profile.AvatarTarget, 0, len(payload.Avatars))
+	for _, avatar := range payload.Avatars {
+		targets = append(targets, profile.AvatarTarget{UserID: avatar.UserID, ObjectKey: avatar.AvatarObjectKey})
+	}
+	downloads, err := authorizeAvatarDownloads(c.Request.Context(), userID, targets)
+	if writeError(c, err, profileErrorMappings...) {
+		return
+	}
+	avatars := make([]response.UserAvatarDownload, 0, len(downloads))
+	for _, download := range downloads {
+		avatars = append(avatars, response.UserAvatarDownload{UserID: download.UserID, AvatarDownloadAuthorization: avatarDownloadResponse(download.DownloadAuthorization)})
+	}
+	c.Header("Cache-Control", "private, no-store")
+	c.JSON(http.StatusOK, gin.H{"avatars": avatars})
 }
 
 func UpdateProfile(context *gin.Context) {
@@ -81,6 +116,7 @@ func writeProfileUnauthorized(context *gin.Context) {
 }
 
 var profileErrorMappings = []errorMapping{
+	{Err: profile.ErrInvalidAvatarBatch, StatusCode: http.StatusBadRequest, ErrorCode: "invalid_request", Message: "invalid avatar download request"},
 	{Err: profile.ErrInvalidProfile, StatusCode: http.StatusBadRequest, ErrorCode: "invalid_profile", Message: "nickname or signature is invalid"},
 	{Err: profile.ErrInvalidAvatar, StatusCode: http.StatusBadRequest, ErrorCode: "invalid_avatar", Message: "avatar content type must be image/png"},
 	{Err: profile.ErrAvatarTooLarge, StatusCode: http.StatusBadRequest, ErrorCode: "avatar_too_large", Message: "avatar must not exceed 5 MiB"},

@@ -33,6 +33,11 @@ type Me struct {
 	UserProfile
 }
 
+type ConversationUnreadCount struct {
+	ConversationID uint64 `json:"conversation_id"`
+	UnreadCount    uint64 `json:"unread_count"`
+}
+
 type Message struct {
 	MessageID        string          `json:"message_id"`
 	ConversationID   uint64          `json:"conversation_id"`

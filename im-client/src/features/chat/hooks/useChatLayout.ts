@@ -34,18 +34,22 @@ function boundsFor(kind: LayoutKind, rail: number): { min: number; max: number }
   if (kind === "sidebar") {
     return { min: 220, max: Math.max(220, Math.min(420, viewportWidth - rail - 360)) };
   }
-  return { min: 120, max: Math.max(120, Math.min(320, viewportHeight - 60 - 120)) };
+  return { min: 60, max: Math.min(320, viewportHeight - 240) };
 }
 
 function clamp(value: number, minimum: number, maximum: number): number {
   return Math.max(minimum, Math.min(maximum, value));
 }
 
+function renderedSize(layout: LayoutState, kind: LayoutKind) {
+  return Math.min(layout[kind], boundsFor(kind, layout.rail).max);
+}
+
 export function useChatLayout() {
   const [layout, setLayout] = useState<LayoutState>({
     rail: 56,
     sidebar: defaultSidebarWidth(),
-    composer: 180,
+    composer: 60,
     railTouched: false,
     sidebarTouched: false,
     composerTouched: false,
@@ -71,7 +75,7 @@ export function useChatLayout() {
   }, []);
 
   const resetLayout = useCallback((kind: LayoutKind) => {
-    const defaults = { rail: 56, sidebar: defaultSidebarWidth(), composer: 180 };
+    const defaults = { rail: 56, sidebar: defaultSidebarWidth(), composer: 60 };
     updateLayout(kind, defaults[kind], false);
     setLayout((current) => {
       if (kind === "rail") {
@@ -101,7 +105,7 @@ export function useChatLayout() {
   }, []);
 
   const startDrag = useCallback((kind: LayoutKind, event: PointerEvent<HTMLElement>) => {
-    const startValue = layout[kind];
+    const startValue = renderedSize(layout, kind);
     event.currentTarget.setPointerCapture(event.pointerId);
     setLayout((current) => ({ ...current, drag: { kind, startX: event.clientX, startY: event.clientY, startValue } }));
   }, [layout]);
@@ -136,12 +140,12 @@ export function useChatLayout() {
     }
     if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
       event.preventDefault();
-      updateLayout(kind, layout[kind] - step);
+      updateLayout(kind, renderedSize(layout, kind) - step);
       return;
     }
     if (event.key === "ArrowRight" || event.key === "ArrowUp") {
       event.preventDefault();
-      updateLayout(kind, layout[kind] + step);
+      updateLayout(kind, renderedSize(layout, kind) + step);
     }
   }, [layout, updateLayout]);
 
@@ -149,7 +153,7 @@ export function useChatLayout() {
     layout,
     style: {
       "--rail-width": `${layout.rail}px`,
-      "--sidebar-width": `${layout.sidebar}px`,
+      "--sidebar-width": `${renderedSize(layout, "sidebar")}px`,
       "--composer-height": `${layout.composer}px`,
     } as CSSProperties,
     railExpanded: layout.rail > 96,
@@ -161,7 +165,7 @@ export function useChatLayout() {
         "aria-orientation": kind === "composer" ? "horizontal" as const : "vertical" as const,
         "aria-valuemin": bounds.min,
         "aria-valuemax": bounds.max,
-        "aria-valuenow": Math.round(layout[kind]),
+        "aria-valuenow": Math.round(renderedSize(layout, kind)),
         "data-resizer": kind,
         onPointerDown: (event: PointerEvent<HTMLElement>) => startDrag(kind, event),
         onPointerMove: moveDrag,

@@ -1,5 +1,8 @@
 import type { FormEvent } from "react";
 import { useState } from "react";
+import { ArrowRight, LoaderCircle } from "lucide-react";
+import { PasswordField } from "./PasswordField";
+import { SavedAccount } from "./SavedAccount";
 
 import { AuthApiError } from "../api";
 import { useLoginForm } from "../hooks/useLoginForm";
@@ -36,12 +39,17 @@ export function LoginPanel({
     setPassword,
     setAutoLogin,
     submit,
+    clearError,
   } = useLoginForm(onPasswordLogin, initialAccount);
   const [savedUserError, setSavedUserError] = useState<string | null>(null);
   const [activeSavedUserId, setActiveSavedUserId] = useState<number | null>(null);
 
+  const busy = isSubmitting || activeSavedUserId !== null;
+
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (busy) return;
+    setSavedUserError(null);
     onPauseGame();
     await submit();
   };
@@ -49,6 +57,7 @@ export function LoginPanel({
   const handleSavedUserLogin = async (user: SavedUser) => {
     onPauseGame();
     setSavedUserError(null);
+    clearError();
     setActiveSavedUserId(user.userId);
     try {
       await onSavedUserLogin(user.userId);
@@ -60,99 +69,42 @@ export function LoginPanel({
   };
 
   return (
-    <section
-      className="login-panel"
-      aria-label="登录区域"
-      data-login-panel
-      onPointerDown={onPauseGame}
-      onFocus={onPauseGame}
-      onInput={onPauseGame}
-    >
-      <div className="login-card">
-        <div className="brand-row">
-          <div className="brand-mark" aria-hidden="true">W</div>
-          <div className="brand-name">Whisper</div>
-        </div>
-
-        <h1 className="login-title">登录</h1>
-        <p className="login-subtitle">使用你的账号继续。</p>
-
-        <form className="login-form" data-login-form onSubmit={handleSubmit}>
-          <div className="field">
-            <label htmlFor="account">账号</label>
-            <input
-              id="account"
-              name="account"
-              type="text"
-              autoComplete="username"
-              placeholder="请输入账号"
-              value={account}
-              onChange={(event) => setAccount(event.target.value)}
-            />
-          </div>
-
-          <div className="field">
-            <label htmlFor="password">密码</label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              placeholder="请输入密码"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-            />
-          </div>
-
-          <label className="auto-login-toggle">
-            <input
-              type="checkbox"
-              checked={autoLogin}
-              onChange={(event) => setAutoLogin(event.target.checked)}
-            />
-            <span>自动登录</span>
+    <section className="log-access" aria-label="登录区域" data-login-panel
+      onPointerDown={onPauseGame} onFocus={onPauseGame} onInput={onPauseGame}>
+      <div className="log-sheet">
+        <div className="log-intro"><h1>欢迎回来</h1></div>
+        <SavedAccount users={savedUsers} loading={isLoadingSavedUsers} busy={busy}
+          pending={activeSavedUserId !== null} onLogin={handleSavedUserLogin} />
+        <form className="log-form" data-login-form onSubmit={handleSubmit}
+          onInput={() => { setSavedUserError(null); clearError(); }}>
+          <label className="log-field">
+            账号
+            <span className="log-field-inner">
+              <input id="account" name="account" type="text" inputMode="numeric" autoComplete="username"
+                placeholder="8–12 位数字账号" disabled={busy} value={account}
+                onChange={event => setAccount(event.target.value)} />
+            </span>
           </label>
-
-          <div className="form-actions">
-            <button
-              className="register-link"
-              type="button"
-              onClick={() => {
-                onPauseGame();
-                onOpenRegister();
-              }}
-            >
-              注册
-            </button>
-            <button className="login-button" type="submit" disabled={isSubmitting}>
-              {isSubmitting ? "登录中..." : "登录"}
-            </button>
+          <PasswordField value={password} onChange={setPassword} disabled={busy} />
+          <div className="log-options">
+            <label>
+              <input type="checkbox" checked={autoLogin} disabled={busy}
+                onChange={event => setAutoLogin(event.target.checked)} />
+              自动登录
+            </label>
+            <button className="log-link" type="button" aria-label="注册" disabled={busy}
+              onClick={() => { onPauseGame(); onOpenRegister(); }}>注册账号</button>
           </div>
-          {credentialWarning ? <p className="login-warning" role="status">{credentialWarning}</p> : null}
-          {errorMessage ? <p className="login-error" role="alert">{errorMessage}</p> : null}
-        </form>
-
-        <div className="saved-users" aria-label="已保存用户">
-          <div className="saved-users-title">已保存用户</div>
-          {isLoadingSavedUsers ? <p className="saved-users-empty">正在读取...</p> : null}
-          {!isLoadingSavedUsers && savedUsers.length === 0 ? <p className="saved-users-empty">暂无已保存用户</p> : null}
-          {!isLoadingSavedUsers && savedUsers.length > 0 ? (
-            <div className="saved-user-list">
-              {savedUsers.map((user) => (
-                <button
-                  className="saved-user-button"
-                  type="button"
-                  key={user.userId}
-                  disabled={activeSavedUserId !== null}
-                  onClick={() => void handleSavedUserLogin(user)}
-                >
-                  {activeSavedUserId === user.userId ? "登录中..." : user.account}
-                </button>
-              ))}
+          <button className="log-primary" type="submit" disabled={busy}>
+            {isSubmitting ? <><LoaderCircle className="log-spin" size={17} />登录中...</> : <>登录<ArrowRight size={18} /></>}
+          </button>
+          {(credentialWarning || errorMessage || savedUserError) && (
+            <div className="log-feedback">
+              {credentialWarning && <p role="status">{credentialWarning}</p>}
+              {(errorMessage || savedUserError) && <p role="alert">{errorMessage || savedUserError}</p>}
             </div>
-          ) : null}
-          {savedUserError ? <p className="login-error" role="alert">{savedUserError}</p> : null}
-        </div>
+          )}
+        </form>
       </div>
     </section>
   );

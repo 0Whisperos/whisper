@@ -140,8 +140,8 @@ describe("ChatPanel read visibility", () => {
   it("reports the highest visible conversation sequence", () => {
     // 测试目标：验证消息进入聊天列表可视区域时会报告其 conversation_seq，供 read_ack 推进。
     // 构造方法：用可触发回调的 IntersectionObserver 替身渲染单条已接收消息，再模拟其进入可见区域。
-    // 输入数据：conversation_id=42，消息 conversation_seq=9，intersectionRatio 达到观察阈值。
-    // 预期行为：onReadThrough 收到会话 42 和序号 9。
+    // 输入数据：conversation_id=42，消息 conversation_seq=9，首次仅露出 1%，再达到一半。
+    // 预期行为：首次不发送已读，达到阈值后 onReadThrough 收到会话 42 和序号 9。
     vi.stubGlobal("IntersectionObserver", TestIntersectionObserver as unknown as typeof IntersectionObserver);
     const conversation: ChatConversation = {
       conversationId: 42,
@@ -182,7 +182,9 @@ describe("ChatPanel read visibility", () => {
     const message = container.querySelector<HTMLElement>('[data-conversation-seq="9"]');
     expect(message).not.toBeNull();
     act(() => {
-      intersectionCallback?.([{ target: message!, isIntersecting: true } as unknown as IntersectionObserverEntry], {} as IntersectionObserver);
+      intersectionCallback?.([{ target: message!, isIntersecting: true, intersectionRatio: 0.01 } as unknown as IntersectionObserverEntry], {} as IntersectionObserver);
+      expect(onReadThrough).not.toHaveBeenCalled();
+      intersectionCallback?.([{ target: message!, isIntersecting: true, intersectionRatio: 0.5 } as unknown as IntersectionObserverEntry], {} as IntersectionObserver);
     });
 
     expect(onReadThrough).toHaveBeenCalledWith(42, 9);
@@ -353,7 +355,7 @@ describe("ChatPanel read visibility", () => {
 
     const latestMessage = container.querySelector<HTMLElement>('[data-conversation-seq="10"]')!;
     act(() => {
-      intersectionCallback?.([{ target: latestMessage, isIntersecting: true } as unknown as IntersectionObserverEntry], {} as IntersectionObserver);
+      intersectionCallback?.([{ target: latestMessage, isIntersecting: true, intersectionRatio: 1 } as unknown as IntersectionObserverEntry], {} as IntersectionObserver);
     });
     expect(onReadThrough).toHaveBeenCalledWith(42, 10);
   });

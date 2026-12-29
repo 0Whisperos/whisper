@@ -56,7 +56,7 @@ export function insertPendingTextMessage(data: ChatData, input: PendingTextMessa
   return replaceConversationMessages(data, input.conversationId, [...conversation.messages, message]);
 }
 
-export function mergeOfficialMessage(data: ChatData, incoming: ServerTextMessage): ChatData {
+export function mergeOfficialMessage(data: ChatData, incoming: ServerTextMessage, source: "live" | "history" = "live"): ChatData {
   data = mergeRecallStatuses(data, incoming.conversation_id, [
     { message_id: incoming.message_id, recalled_at: incoming.recalled_at ?? null },
     ...(incoming.reply_to ? [{ message_id: incoming.reply_to.message_id, recalled_at: incoming.reply_to.recalled_at ?? null }] : []),
@@ -75,7 +75,7 @@ export function mergeOfficialMessage(data: ChatData, incoming: ServerTextMessage
     : undefined;
   if (byMessageId) {
     return local
-      ? replaceConversationMessages(data, incoming.conversation_id, conversation.messages.filter((message) => message !== local))
+      ? replaceConversationMessages(data, incoming.conversation_id, conversation.messages.filter((message) => message !== local), false)
       : data;
   }
   const official = toOfficialMessage(incoming, local);
@@ -89,7 +89,10 @@ export function mergeOfficialMessage(data: ChatData, incoming: ServerTextMessage
   const messages = local
     ? conversation.messages.map((message) => message === local ? official : message)
     : [...conversation.messages, official];
-  return replaceConversationMessages(data, incoming.conversation_id, messages);
+  const isNewest = source === "live" && !local && incoming.conversation_seq > (conversation.lastSeq ?? 0) && !conversation.messages.some(
+    message => (message.conversationSeq ?? 0) >= incoming.conversation_seq,
+  );
+  return replaceConversationMessages(data, incoming.conversation_id, messages, isNewest);
 }
 
 export function markMessageFailed(data: ChatData, clientMessageId: string, errorCode: string): ChatData {
@@ -196,7 +199,7 @@ export function sortTimelineMessages(messages: ChatMessage[], now = new Date()):
 }
 
 export function isCompactMessage(previous: ChatMessage | undefined, current: ChatMessage, now = new Date()): boolean {
-  if (!previous || previous.senderUserId !== current.senderUserId) {
+  if (!previous || previous.recalledAt || previous.senderUserId !== current.senderUserId) {
     return false;
   }
   const previousDate = parseMessageDate(getMessageTimestamp(previous));
@@ -244,22 +247,25 @@ function toOfficialMessage(incoming: ServerTextMessage, local?: ChatMessage): Ch
   };
 }
 
-function replaceConversationMessages(data: ChatData, conversationId: number, unsortedMessages: ChatMessage[]): ChatData {
+function replaceConversationMessages(data: ChatData, conversationId: number, unsortedMessages: ChatMessage[], moveToFront = true): ChatData {
   const conversation = data.conversations[conversationId];
   if (!conversation) {
     return data;
   }
   const messages = sortTimelineMessages(unsortedMessages);
   const lastMessage = messages[messages.length - 1];
+  const sessions = data.sessions.map(session => session.conversationId === conversationId
+    ? {
+      ...session,
+      preview: messagePreview(lastMessage, data.self.userId) ?? "暂无消息",
+      time: lastMessage ? formatMessageTime(lastMessage.createdAt ?? lastMessage.clientSentAt) : "",
+    }
+    : session);
+  const index = moveToFront ? sessions.findIndex(session => session.conversationId === conversationId) : -1;
+  if (index > 0) sessions.unshift(...sessions.splice(index, 1));
   return {
     ...data,
-    sessions: data.sessions.map((session) => session.conversationId === conversationId
-      ? {
-        ...session,
-        preview: messagePreview(lastMessage, data.self.userId) ?? "暂无消息",
-        time: lastMessage ? formatMessageTime(lastMessage.createdAt ?? lastMessage.clientSentAt) : "",
-      }
-      : session),
+    sessions,
     conversations: {
       ...data.conversations,
       [conversationId]: { ...conversation, messages },

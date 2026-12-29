@@ -1,5 +1,6 @@
 import { forwardRef, useImperativeHandle, useRef } from "react";
 import { IconButton } from "./ui";
+import { Send } from "lucide-react";
 import { RichMessageEditor, type RichMessageEditorHandle } from "./RichMessageEditor";
 import { EmojiPickerPopover } from "./EmojiPickerPopover";
 import type { ChatDraftBlock, DraftImageBlock } from "../hooks/useChatDrafts";
@@ -31,9 +32,6 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
 
   return (
     <footer className="auth-composer">
-      <div className="auth-composer-actions">
-        <EmojiPickerPopover disabled={isBusy} onSelectEmoji={(emoji) => editorRef.current?.insertText(emoji)} />
-        <IconButton icon="cut" label="截图" onClick={() => onToolPreview("截图")} />
         <IconButton icon="file" label="发送图片" disabled={isBusy} onClick={() => fileInputRef.current?.click()} />
         <input ref={fileInputRef} id="chat-image-picker" aria-label="选择图片" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden
           disabled={isBusy}
@@ -42,8 +40,6 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             editorRef.current?.insertFiles(Array.from(input.files ?? []));
             input.value = "";
           }} />
-        <IconButton icon="voice" label="语音消息" onClick={() => onToolPreview("语音消息")} />
-      </div>
       <RichMessageEditor
         ref={editorRef}
         blocks={blocks}
@@ -53,7 +49,8 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         onSend={sendDraft}
         clipboardContextKey={clipboardContextKey}
       />
-      <output className="auth-interaction-status" aria-live="polite">{statusMessage}</output>
+      <EmojiPickerPopover disabled={isBusy} onSelectEmoji={(emoji) => editorRef.current?.insertText(emoji)} />
+      {statusMessage && <output className="auth-interaction-status" aria-live="polite">{statusMessage}</output>}
       <button
         className={`auth-send-button ${canSend ? "ready" : ""}`}
         type="button"
@@ -62,7 +59,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         disabled={!canSend || isBusy}
         onClick={sendDraft}
       >
-        发送
+        <Send size={17}/>
       </button>
     </footer>
   );

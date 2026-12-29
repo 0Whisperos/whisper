@@ -1,10 +1,6 @@
 export type GameState = "ready" | "running" | "paused" | "crashed";
 export type FrameName = "standing" | "running" | "jumping" | "ducking" | "crashed";
 export type ObstacleType = "small" | "large";
-export type ThemeName = "day" | "night";
-
-export type PixelBlock = readonly [x: number, y: number, width: number, height: number];
-
 export interface Rect {
   x: number;
   y: number;
@@ -41,17 +37,6 @@ export interface Obstacle {
   gap: number;
 }
 
-export interface Cloud {
-  x: number;
-  y: number;
-  width: number;
-}
-
-export interface GroundDot {
-  x: number;
-  width: number;
-}
-
 export interface GameModel {
   state: GameState;
   width: number;
@@ -63,11 +48,8 @@ export interface GameModel {
   groundLine: number;
   runTimer: number;
   statusLabel: string;
-  theme: ThemeName;
   dino: DinoState;
   obstacles: Obstacle[];
-  clouds: Cloud[];
-  groundDots: GroundDot[];
 }
 
 export interface ObstacleSnapshot extends Obstacle {
@@ -87,7 +69,6 @@ export interface GameSnapshot {
   speed: number;
   width: number;
   height: number;
-  theme: ThemeName;
   dino: DinoSnapshot;
   obstacles: ObstacleSnapshot[];
 }
@@ -103,12 +84,10 @@ export interface GameController {
   resize(width: number, height: number, ratio?: number): void;
   snapshot(): GameSnapshot;
   step(deltaMs: number): void;
-  draw(ctx?: CanvasRenderingContext2D | null): void;
   start(): void;
   pause(): void;
   jump(): void;
   duck(isDucking: boolean): void;
   restart(): void;
-  toggleTheme(): ThemeName;
   setObstacle(index: number, patch: ObstaclePatch): void;
 }

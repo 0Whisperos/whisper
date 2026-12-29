@@ -42,13 +42,6 @@ export function resetObstacles(model: GameModel): void {
   ];
 }
 
-export function resetGroundDots(model: GameModel): void {
-  model.groundDots = [];
-  for (let x = 34; x < Math.max(model.width, 640); x += 48 + Math.round(Math.random() * 42)) {
-    model.groundDots.push({ x, width: randomRange(7, 18) });
-  }
-}
-
 export function resetDino(model: GameModel): void {
   model.dino.y = model.dino.groundY;
   model.dino.velocityY = 0;
@@ -66,7 +59,6 @@ export function resetGame(model: GameModel): void {
   model.currentSpeed = INITIAL_SPEED;
   resetDino(model);
   resetObstacles(model);
-  resetGroundDots(model);
 }
 
 function getObstacleGap(model: GameModel, obstacle: Obstacle): number {
@@ -130,26 +122,6 @@ function updateObstacles(model: GameModel, deltaMs: number): void {
   });
 }
 
-function updateBackground(model: GameModel, deltaMs: number): void {
-  const cloudMove = 0.2 * FPS * (deltaMs / 1000);
-  model.clouds.forEach((cloud) => {
-    cloud.x -= cloudMove;
-    if (cloud.x + cloud.width < -20) {
-      cloud.x = model.width + randomRange(60, 220);
-      cloud.y = randomRange(32, 72);
-    }
-  });
-
-  const groundMove = model.currentSpeed * FPS * (deltaMs / 1000);
-  model.groundDots.forEach((dot) => {
-    dot.x -= groundMove;
-    if (dot.x + dot.width < -20) {
-      dot.x = model.width + randomRange(12, 80);
-      dot.width = randomRange(7, 18);
-    }
-  });
-}
-
 export function stepGame(model: GameModel, deltaMs: number): void {
   if (model.state !== "running") {
     return;
@@ -161,7 +133,6 @@ export function stepGame(model: GameModel, deltaMs: number): void {
   advanceRunningFrame(model, safeDelta);
   updateJump(model, safeDelta);
   updateObstacles(model, safeDelta);
-  updateBackground(model, safeDelta);
   checkCollisions(model);
 }
 
@@ -198,6 +169,7 @@ export function startGame(model: GameModel, now = performance.now()): void {
 export function pauseGame(model: GameModel): void {
   if (model.state === "running") {
     model.state = "paused";
+    model.dino.ducking = false;
     model.dino.frameName = model.dino.grounded ? "standing" : "jumping";
     model.statusLabel = "Paused";
   }

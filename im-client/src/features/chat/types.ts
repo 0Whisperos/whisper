@@ -164,6 +164,7 @@ export type FriendRequestStatus = "pending" | "accepted" | "rejected";
 export type FriendRequestDirection = "incoming" | "outgoing";
 
 export interface FriendRequestUserDto {
+  avatarDownloadAuthorization?: { objectKey: string; downloadUrl: string; expiresAt: string };
   userId: number;
   account: string;
   nickname: string;

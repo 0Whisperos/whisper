@@ -1,0 +1,105 @@
+.auth-chat-footer {
+  flex:none;margin:8px 27px 23px;position:relative;display:flex;flex-direction:column;
+}
+.auth-composer {
+  position:relative;display:flex;align-items:center;gap:6px;padding:8px 10px;
+  min-height:var(--composer-height);background:var(--wash);border:1px solid var(--line);border-radius:15px;
+}
+.auth-composer:focus-within {border-color:var(--accent);background:var(--panel)}
+.auth-composer .auth-message-input {align-self:stretch;display:flex;align-items:stretch}
+.auth-composer .auth-message-input .tiptap {padding-block:9px}
+.auth-emoji-picker-anchor,.auth-composer>.auth-icon-button,.auth-send-button {align-self:flex-end;margin-bottom:2px}
+.auth-emoji-picker-anchor,.auth-composer>.auth-icon-button {margin-bottom:4px}
+.auth-send-button {display:grid;place-items:center;width:37px;height:37px;flex:none;border-radius:50%;background:var(--accent);color:var(--on-accent)}
+.auth-send-button:disabled {color:var(--accent);background:var(--soft);opacity:.8}
+.auth-send-button:active:not(:disabled) {transform:scale(.92)}
+.auth-interaction-status {position:absolute;bottom:calc(100% + 6px);right:0;font-size:12px;padding:6px 10px;background:var(--panel);border-radius:6px;color:var(--muted);box-shadow:var(--shade)}
+@media(max-width:679px) {
+  .auth-chat-footer {margin:6px 11px 11px}
+  .auth-composer {gap:3px;padding:6px 7px;min-height:54px}
+  .auth-composer .auth-emoji-picker-popover {right:-42px}
+}
+.auth-emoji-picker-anchor { position: relative; display: inline-flex; }
+.auth-emoji-picker-popover {
+  position: absolute;
+  z-index: 50;
+  bottom: calc(100% + 8px);
+  right: -42px;
+  max-width: calc(100vw - 24px);
+  overflow: hidden;
+  border: 1px solid var(--region-divider);
+  border-radius: 9px;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 20%);
+}
+.auth-emoji-picker-popover .auth-emoji-picker-surface {
+  max-width: calc(100vw - 24px);
+  max-height: 70vh;
+  color-scheme: inherit;
+  --epr-bg-color: var(--chat-surface);
+  --epr-category-label-bg-color: var(--chat-surface);
+  --epr-text-color: var(--auth-text);
+  --epr-highlight-color: var(--focus);
+  --epr-hover-bg-color: var(--list-hover);
+  --epr-focus-bg-color: var(--list-active);
+  --epr-picker-border-color: transparent;
+  --epr-search-input-bg-color: var(--chat-surface);
+  --epr-search-input-bg-color-active: var(--chat-surface);
+  --epr-search-input-text-color: var(--auth-text);
+  --epr-search-input-placeholder-color: var(--auth-muted);
+  --epr-emoji-size: 24px;
+}
+.auth-emoji-picker-loading {
+  display: grid;
+  width: 320px;
+  min-height: 72px;
+  place-items: center;
+  color: var(--auth-text);
+  font-size: 14px;
+}
+
+.auth-composer-file-button { display: inline-flex; }
+
+.auth-message-input {
+  min-width: 0;
+  flex: 1;
+  max-height: min(298px, 38vh);
+  min-height: 35px;
+  overflow-y: auto;
+}
+
+.auth-message-input .tiptap {
+  display: block;
+  width: 100%;
+  min-height: 35px;
+  padding: 7px 2px;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--auth-text);
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.auth-message-input .tiptap:focus-visible {
+  outline: 0;
+}
+
+.auth-message-input .tiptap p { margin: 0; }
+.auth-message-input .tiptap p.is-empty:first-child::before,
+.auth-message-input .tiptap.is-editor-empty p:first-child::before {
+  color: var(--auth-muted);
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+.auth-editor-image { position: relative; display: inline-flex; align-items: center; vertical-align: middle; margin: 2px 3px; }
+.auth-editor-image img { display: block; max-width: 160px; max-height: 120px; border-radius: 5px; object-fit: contain; }
+.auth-editor-image button {
+  position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; padding: 0;
+  border: 0; border-radius: 50%; background: var(--chat-surface); color: var(--auth-text); cursor: pointer;
+}
+.auth-editor-image button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }

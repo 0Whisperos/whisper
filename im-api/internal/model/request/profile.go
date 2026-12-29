@@ -9,6 +9,13 @@ type AvatarUploadAuthorization struct {
 	ContentType string `json:"content_type"`
 }
 
+type AvatarDownloads struct {
+	Avatars []struct {
+		UserID          uint64 `json:"user_id"`
+		AvatarObjectKey string `json:"avatar_object_key"`
+	} `json:"avatars"`
+}
+
 type NullableString struct {
 	Present bool
 	Value   *string

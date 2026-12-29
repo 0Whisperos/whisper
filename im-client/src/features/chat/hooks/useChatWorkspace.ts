@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import type { ChatContact, ChatData, MobilePanel, StatusScope, WorkspaceView } from "../types";
 
@@ -12,18 +12,22 @@ interface StatusMessages {
   contacts: string;
 }
 
-export function useChatWorkspace(data: ChatData) {
-  const initialSession = data.sessions[1] ?? data.sessions[0];
-  const initialContact = data.contacts.find((contact) => contact.conversationId === initialSession?.conversationId) ?? data.contacts[0];
+export function useChatWorkspace(data: ChatData, initialConversationId = 0) {
+  const initialContact = data.contacts[0];
   const [view, setViewState] = useState<WorkspaceView>("messages");
-  const [activeConversationId, setActiveConversationId] = useState(initialSession?.conversationId ?? 0);
+  const [selectedId, setActiveConversationId] = useState(initialConversationId);
   const [activeContactId, setActiveContactId] = useState(initialContact?.id ?? "");
-  const [mobilePanel, setMobilePanel] = useState<MobilePanel>("sessions");
+  const [mobilePanel, setMobilePanel] = useState<MobilePanel>(data.conversations[initialConversationId] ? "chat" : "sessions");
   const [statusMessages, setStatusMessages] = useState<StatusMessages>({ session: "", chat: "", contacts: "" });
 
-  const activeConversation = data.sessions.length === 0
-    ? null
-    : data.conversations[activeConversationId] ?? data.conversations[initialSession?.conversationId ?? 0] ?? null;
+  const activeConversation = data.conversations[selectedId] ?? null;
+  const activeConversationId = activeConversation?.conversationId ?? 0;
+  useEffect(() => {
+    if (selectedId && !activeConversation) {
+      setActiveConversationId(0);
+      if (mobilePanel === "chat") setMobilePanel("sessions");
+    }
+  }, [activeConversation, mobilePanel, selectedId]);
   const activeContact = data.contacts.find((contact) => contact.id === activeContactId) ?? data.contacts[0] ?? null;
 
   const showStatus = useCallback((message: string, scope: StatusScope) => {
@@ -36,9 +40,7 @@ export function useChatWorkspace(data: ChatData) {
     }
     setActiveConversationId(conversationId);
     setViewState("messages");
-    if (isNarrowViewport()) {
-      setMobilePanel("chat");
-    }
+    setMobilePanel("chat");
     return true;
   }, [data.conversations]);
 
@@ -58,20 +60,18 @@ export function useChatWorkspace(data: ChatData) {
   }, []);
 
   const enterContactConversation = useCallback((contact: ChatContact) => {
-    if (!contact.conversationId || !data.conversations[contact.conversationId]) {
-      return false;
-    }
-    setActiveConversationId(contact.conversationId);
-    setViewState("messages");
-    if (isNarrowViewport()) {
-      setMobilePanel("chat");
-    }
-    return true;
-  }, [data.conversations]);
+    return contact.conversationId ? selectConversation(contact.conversationId) : false;
+  }, [selectConversation]);
 
-  const showToolPreview = useCallback((toolName: string, scope: StatusScope) => {
-    showStatus(`${toolName}仅作界面预览`, scope);
-  }, [showStatus]);
+  const [notice, notify] = useState(0);
+  const showToolPreview = useCallback((_toolName: string, _scope: StatusScope) => {
+    notify(value => value + 1);
+  }, []);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => notify(0), 1900);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   return useMemo(() => ({
     view,
@@ -81,6 +81,7 @@ export function useChatWorkspace(data: ChatData) {
     activeContact,
     mobilePanel,
     statusMessages,
+    notice,
     showStatus,
     showToolPreview,
     selectConversation,
@@ -102,6 +103,7 @@ export function useChatWorkspace(data: ChatData) {
     showStatus,
     showToolPreview,
     statusMessages,
+    notice,
     view,
   ]);
 }

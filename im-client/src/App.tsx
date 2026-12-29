@@ -58,6 +58,7 @@ export function App() {
   if (session) {
     return (
       <AuthenticatedPage
+        key={config.apiBaseUrl + ":" + session.userId}
         apiBaseUrl={config.apiBaseUrl}
         session={session}
         refreshSession={refreshSession}

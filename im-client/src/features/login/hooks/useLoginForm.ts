@@ -29,7 +29,8 @@ export function useLoginForm(
     }
   };
 
-  return { account, password, autoLogin, errorMessage, isSubmitting, setAccount, setPassword, setAutoLogin, submit };
+  return { account, password, autoLogin, errorMessage, isSubmitting, setAccount, setPassword, setAutoLogin, submit,
+    clearError: () => setErrorMessage(null) };
 }
 
 function validateCredentials(account: string, password: string): string | null {

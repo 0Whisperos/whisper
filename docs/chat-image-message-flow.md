@@ -247,4 +247,68 @@
 | WebSocket `send_message` | 扩展支持 `message_type: "rich"`；保留 `text`。 |
 | WebSocket `server_accepted` / `message_created` 与 Kafka `message_created` | Envelope 不变，Message 内容可含 rich blocks。 |
 | `GET /v1/conversations/{conversation_id}/messages` | 路径和分页不变，响应 Message 内容扩展为 rich blocks。 |
-| 头像上传/下载及资料更新接口 | 不变，继续使用既有头像流程。 |
+| 本人头像上传、下载及资料更新接口 | 保留原接口，其他用户的头像授权见下节。 |
+| `GET /v1/users/by-account/{account}` | 精确搜索结果可附带当前头像的短期下载授权。 |
+| `POST /v1/avatars/download-authorizations` | 批量获取好友与好友申请双方的头像下载授权。 |
+
+## 用户头像下载授权
+
+头像使用独立的授权接口。头像授权只能下载对应的头像，不授予会话、消息或附件的访问权限。本人头像仍可通过 `POST /v1/me/avatar-download-authorization` 获取。
+
+以下两个接口都需要 `Authorization: Bearer <access_token>`。凭证无效或过期返回 HTTP 401（`invalid_token` 或 `token_expired`）。成功响应带有 `Cache-Control: private, no-store`。通过 `download_url` 直接向私有 OSS 发起 GET，地址有效期以 `expires_at` 为准。请勿在日志中记录签名 URL。
+
+### 精确账号搜索
+
+`GET /v1/users/by-account/00100002` 返回资料时，即使双方没有好友关系或申请记录，也可在原有字段旁返回 `avatar_download_authorization`。
+
+```json
+{
+  "user_id": 2,
+  "account": "00100002",
+  "nickname": "小明",
+  "signature": "",
+  "avatar_object_key": "avatars/committed/2/2d600d4089bc42afa710a92faabcef77.png",
+  "avatar_download_authorization": {
+    "object_key": "avatars/committed/2/2d600d4089bc42afa710a92faabcef77.png",
+    "download_url": "https://oss.example/…",
+    "expires_at": "2026-12-21T12:10:00+08:00"
+  }
+}
+```
+
+账号为 8 至 12 位数字，保留前导零。格式错误返回 HTTP 400 `invalid_request`，查无用户返回 HTTP 404 `user_not_found`。目标未设置头像或签名失败时，搜索仍返回 HTTP 200 和用户资料，省略授权字段。搜索只签发本次结果的当前头像，不建立好友关系或持久授权。仅通过搜索获取的授权过期后，可再次精确搜索。
+
+### 批量获取好友及申请记录中的头像
+
+`POST /v1/avatars/download-authorizations` 接受 JSON 请求，以资料中的 `user_id` 与 `avatar_object_key` 标识头像版本。
+
+```json
+{
+  "avatars": [
+    { "user_id": 2, "avatar_object_key": "avatars/committed/2/2d600d4089bc42afa710a92faabcef77.png" }
+  ]
+}
+```
+
+每批 1 至 50 项。用户 ID 必须为正整数，头像 key 不能全为空白，最长 255 个字符。请求体读取上限为 192 KiB。格式或参数错误时整批返回 HTTP 400 `invalid_request`。
+
+服务端按当前登录用户校验可见性。目标须为有效好友，或与当前用户之间存在任一方向的好友申请记录。申请状态包括待处理、已接受和已拒绝。拒绝申请后，双方仍能在申请记录中查看对方的当前头像。
+
+服务端只签发与数据库中当前 key 完全匹配的照片。已更换的旧 key、无头像、无权限、用户不存在或单项签名失败时，省略该项，其余项正常返回。每个用户最多返回一次，全部省略时返回 HTTP 200 和 `{"avatars":[]}`。成功响应中的 key 字段名是 `object_key`。
+
+```json
+{
+  "avatars": [
+    {
+      "user_id": 2,
+      "object_key": "avatars/committed/2/2d600d4089bc42afa710a92faabcef77.png",
+      "download_url": "https://oss.example/…",
+      "expires_at": "2026-12-21T12:10:00+08:00"
+    }
+  ]
+}
+```
+
+### 部署兼容性
+
+升级 `im-api` 即可提供这两项能力，复用现有用户、好友、申请记录和头像 OSS 配置。无需新增表、修改 `im-chat` 或变更聊天附件下载协议。旧版 `im-api` 的搜索结果不含授权字段，批量路由可能返回 HTTP 404。缺少授权时仍可使用原有资料，不能把头像 key 当成公开下载地址。
