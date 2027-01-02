@@ -13,8 +13,8 @@ description: 在本项目中创建 Rust crate、拆分或重构 Rust 模块、�
 
 ## 必须同时加载的内容
 
-- 涉及新增、修改、迁移 Rust 测试，或判断测试放置位置时，加载 `.agent/skills/rust-testing/SKILL.md`。
-- 涉及错误类型、public error API、`Result<T, E>`、`thiserror` 或 `anyhow` 时，加载 `.agent/skills/rust-error-design/SKILL.md`。
+- 涉及新增、修改、迁移 Rust 测试，或判断测试放置位置时，加载 `.agents/skills/rust-testing/SKILL.md`。
+- 涉及错误类型、public error API、`Result<T, E>`、`thiserror` 或 `anyhow` 时，加载 `.agents/skills/rust-error-design/SKILL.md`。
 - 涉及多 crate workspace 边界时，阅读 `references/workspace-layout.md`。
 - 需要正反例时，阅读 `references/examples.md`。
 - 需要来源依据时，阅读 `references/research-sources.md`。

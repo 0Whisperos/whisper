@@ -18,10 +18,11 @@ description: 在本项目中处理 Tauri 2、React、TypeScript、Vite、桌面 
 - 涉及 Vitest、React Testing Library、Tauri mock、E2E 或测试文件放置时，阅读 `references/testing.md`。
 - 需要正反例时，阅读 `references/examples.md`。
 - 需要来源依据时，阅读 `references/research-sources.md`。
+- 涉及 im-client 用户可见的视觉或交互设计时，同时加载 [whisper-ui-design](../whisper-ui-design/SKILL.md)。
 - 涉及 `src-tauri/` 下 Rust 模块拆分、Rust 测试或 Rust 错误 API 时，还必须加载现有 Rust skill：
-  - `.agent/skills/rust-code-organization/SKILL.md`
-  - `.agent/skills/rust-testing/SKILL.md`（涉及 Rust 测试时）
-  - `.agent/skills/rust-error-design/SKILL.md`（涉及错误类型、public error API 或 `Result<T, E>` 时）
+  - `.agents/skills/rust-code-organization/SKILL.md`
+  - `.agents/skills/rust-testing/SKILL.md`（涉及 Rust 测试时）
+  - `.agents/skills/rust-error-design/SKILL.md`（涉及错误类型、public error API 或 `Result<T, E>` 时）
 
 ## 默认边界
 

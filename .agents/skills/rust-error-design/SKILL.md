@@ -1,6 +1,6 @@
 ---
 name: rust-error-design
-description: 在本项目中设计 Rust 错误类型、public error API、Result<T, E>、thiserror/anyhow 策略，或调整错误暴露边界时使用。
+description: 在本项目中设计 Rust 错误类型、公开错误 API、Result 返回类型、thiserror/anyhow 策略，或调整错误暴露边界时使用。
 ---
 
 # Rust 错误设计

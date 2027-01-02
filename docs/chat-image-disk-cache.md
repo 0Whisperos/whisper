@@ -162,8 +162,8 @@ Rust 可采用 `reqwest` 负责下载，采用 `rusqlite` 操作 SQLite。具体
 
 项目规范：
 
-- [Tauri / React / TypeScript / Vite skill](../.agent/skills/tauri-react-typescript-vite/SKILL.md) 及其结构、IPC、测试 references。
-- [Rust 代码组织](../.agent/skills/rust-code-organization/SKILL.md)、[Rust 测试组织](../.agent/skills/rust-testing/SKILL.md)。
+- [Tauri / React / TypeScript / Vite skill](../.agents/skills/tauri-react-typescript-vite/SKILL.md) 及其结构、IPC、测试 references。
+- [Rust 代码组织](../.agents/skills/rust-code-organization/SKILL.md)、[Rust 测试组织](../.agents/skills/rust-testing/SKILL.md)。
 
 官方资料：
 

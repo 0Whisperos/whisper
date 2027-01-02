@@ -1,6 +1,6 @@
 ---
 name: rust-testing
-description: 在本项目中新增、修改、迁移 Rust 测试，选择 #[cfg(test)]、tests/ 或模块测试文件，或评估 Rust 测试组织方式时使用。
+description: '在本项目中新增、修改、迁移 Rust 测试，选择 #[cfg(test)]、tests/ 或模块测试文件，或评估 Rust 测试组织方式时使用。'
 ---
 
 # Rust 测试组织

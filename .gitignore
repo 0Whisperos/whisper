@@ -44,6 +44,11 @@ id_ed25519
 *.iml
 .agents/
 
+# 仅跟踪仓库根目录的共享技能，其他代理状态保留在本地
+!/.agents/
+/.agents/*
+!/.agents/skills/
+
 # 操作系统生成文件
 .DS_Store
 Thumbs.db

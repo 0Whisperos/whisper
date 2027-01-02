@@ -55,7 +55,7 @@ it("saves edited settings", async () => {
 
 ## Rust 衔接
 
-涉及 `src-tauri/` 下 Rust 测试时，加载 `.agent/skills/rust-testing/SKILL.md`。涉及 command 错误类型、DTO 错误映射或 `Result<T, E>` 设计时，加载 `.agent/skills/rust-error-design/SKILL.md`。
+涉及 `src-tauri/` 下 Rust 测试时，加载 `.agents/skills/rust-testing/SKILL.md`。涉及 command 错误类型、DTO 错误映射或 `Result<T, E>` 设计时，加载 `.agents/skills/rust-error-design/SKILL.md`。
 
 ## E2E 默认
 

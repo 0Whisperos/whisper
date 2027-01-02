@@ -16,7 +16,7 @@
 - 单个文件需要同时承载多个明显不同的变化原因。
 - 阅读、测试或修改该文件时需要同时理解过多上下文。
 
-### 1.2 技术栈到 skill 的路由表
+### 1.2 技术栈与界面设计的 skill 路由表
 
 在写代码、重构代码、评估代码组织方式或判断是否需要拆分文件之前，必须先根据当前涉及的语言、框架或平台，加载对应的 skill。
 
@@ -24,23 +24,26 @@
 
 | 技术栈 / 语言 / 框架 | 对应 skill 文件 | 状态 |
 | --- | --- | --- |
-| Rust / Cargo | `.agent/skills/rust-code-organization/SKILL.md` | 已启用 |
-| Go / Go Modules | `.agent/skills/go-code-organization/SKILL.md` | 已启用 |
-| Tauri / React / TypeScript / Vite | `.agent/skills/tauri-react-typescript-vite/SKILL.md` | 已启用 |
+| Rust / Cargo | `.agents/skills/rust-code-organization/SKILL.md` | 已启用 |
+| Go / Go Modules | `.agents/skills/go-code-organization/SKILL.md` | 已启用 |
+| Tauri / React / TypeScript / Vite | `.agents/skills/tauri-react-typescript-vite/SKILL.md` | 已启用 |
+| Whisper 界面设计与评审 | `.agents/skills/whisper-ui-design/SKILL.md` | 已启用 |
 
-项目级 skills 放置在 `.agent/skills/` 目录下。
+项目级 skills 放置在仓库根目录的 `.agents/skills/` 下。Codex 可原生发现这些技能。根据任务范围加载对应内容，已加载的技能无需重复读取。若子目录中另有 `.git` 导致 Codex 找不到根目录技能，从 Whisper 仓库根目录启动并指定目标子项目即可。
 
-当 Rust 任务涉及新增或修改测试时，还必须加载 `.agent/skills/rust-testing/SKILL.md`。
+涉及 im-client 用户可见的界面、布局、视觉样式、交互、动效、品牌表达或 UI/UX 评审时，同时加载前端工程技能和 `.agents/skills/whisper-ui-design/SKILL.md`。纯后端、网络协议及不改变界面行为的内部逻辑修改无需加载设计技能。
 
-当 Rust 任务涉及错误类型、public error API 或 `Result<T, E>` 设计时，还必须加载 `.agent/skills/rust-error-design/SKILL.md`。
+当 Rust 任务涉及新增或修改测试时，还必须加载 `.agents/skills/rust-testing/SKILL.md`。
 
-当 Go 任务涉及新增、修改或迁移测试，选择同包或外部测试 package、表驱动测试、集成测试、race 或 fuzz 策略时，还必须加载 `.agent/skills/go-testing/SKILL.md`。
+当 Rust 任务涉及错误类型、public error API 或 `Result<T, E>` 设计时，还必须加载 `.agents/skills/rust-error-design/SKILL.md`。
 
-当 Go 任务涉及错误类型、sentinel error、public error API、错误包装、`errors.Is` / `errors.As` 或跨 package 错误边界时，还必须加载 `.agent/skills/go-error-design/SKILL.md`。
+当 Go 任务涉及新增、修改或迁移测试，选择同包或外部测试 package、表驱动测试、集成测试、race 或 fuzz 策略时，还必须加载 `.agents/skills/go-testing/SKILL.md`。
+
+当 Go 任务涉及错误类型、sentinel error、public error API、错误包装、`errors.Is` / `errors.As` 或跨 package 错误边界时，还必须加载 `.agents/skills/go-error-design/SKILL.md`。
 
 当 Tauri 后端涉及 `src-tauri/` 下 Rust 模块拆分、Rust 测试或 Rust 错误 API 时，必须在 Tauri / React / TypeScript / Vite skill 之外，继续按上述 Rust 规则加载对应 Rust skill。
 
-当前端或 Tauri 任务涉及测试时，必须加载 `.agent/skills/tauri-react-typescript-vite/references/testing.md`；如果同时涉及 Rust 测试，还必须加载 `.agent/skills/rust-testing/SKILL.md`。
+当前端或 Tauri 任务涉及测试时，必须加载 `.agents/skills/tauri-react-typescript-vite/references/testing.md`；如果同时涉及 Rust 测试，还必须加载 `.agents/skills/rust-testing/SKILL.md`。
 
 ### 1.3 路由表未覆盖时的处理
 
@@ -154,7 +157,12 @@
 
 ## 5. 需求澄清机制
 
-每个需求在开始开发之前，必须确保没有疑问。
+开发前先检查项目和已有决策，澄清会影响需求理解或实施结果的关键问题。用户已明确决定的事项无需重复确认。
+
+对 im-client 的 UI/UX 任务，按以下边界判断是否需要确认。
+
+- 目标明确时，代理自主决定页面内布局、信息密度、组件形态、局部配色和动效，也可以针对新功能探索新的表达。存在多种局部设计方案本身不构成必须提问的理由。
+- 变更品牌或全局主题体系、重构全局导航或主要信息架构、改变已确认的核心交互、引入全局 UI 框架或大规模替换组件体系时，若用户尚未明确授权该变化，须先说明影响并确认。
 
 如果需求描述存在以下情况，必须先指出问题并与用户沟通确认，不能凭猜测自行决定实现方向：
 
@@ -162,7 +170,7 @@
 - 信息不完整。
 - 与当前代码的实际实现存在冲突。
 - 根据当前代码判断，按字面需求去做会导致结果和预期不符。
-- 存在多个合理实现方向，且选择会影响用户体验、接口、数据结构、兼容性或后续维护。
+- 在上述自主决策范围之外，存在多个合理实现方向，且选择会影响用户体验、接口、数据结构、兼容性或后续维护。
 
 沟通时必须具体说明：
 
@@ -173,6 +181,6 @@
 
 ## 6. Windows 下的 apply_patch 调用
 
-在 Windows / PowerShell 环境中，只有已实际观察到 `apply_patch` / `apply_patch.bat` 对多行补丁发生参数转发或补丁解析失败时，才必须加载 `.agent/skills/apply-patch-recovery/SKILL.md`。
+在 Windows / PowerShell 环境中，只有已实际观察到 `apply_patch` / `apply_patch.bat` 对多行补丁发生参数转发或补丁解析失败时，才必须加载 `.agents/skills/apply-patch-recovery/SKILL.md`。
 
 不要因权限拒绝、路径不存在、补丁上下文不匹配、`codex.exe` 自身失败、缺少写入授权或本会话未提供 shell 工具而触发该 skill。具体恢复流程和停止条件以该 skill 为准。
